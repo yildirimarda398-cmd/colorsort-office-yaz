@@ -43,10 +43,6 @@ import { playSound } from '../game/soundService';
 
 type SheetId = 'rewards' | 'quests' | 'league' | 'shop' | 'levels' | null;
 
-// Reklam bayrağı/SDK kapalıyken "Devam Et · +1 Tüp" için kısa bekleme süresi.
-const AD_FALLBACK_WAIT_MS = 900;
-const waitMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 let Haptics: any = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -181,25 +177,30 @@ export default function GameScreen() {
     resetCurrentLevel();
   }, [resetCurrentLevel]);
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, durationMs = 1600) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 1600);
+    setTimeout(() => setToast(''), durationMs);
   }, []);
 
   const startAd = useCallback(
     async (onReward: () => void, placement: 'double_gold' | 'continue_tube' = 'double_gold') => {
-      if (!ENABLE_IAP_AND_ADS) return;
+      // Reklamları kaldırma satın alınmışsa reklam gerekmez, ödül doğrudan verilir.
       if (g.removeAds) {
         onReward();
+        return;
+      }
+      if (!ENABLE_IAP_AND_ADS) {
+        // Reklam akışı kapalı: ücretsiz ödül VERİLMEZ, yalnızca bilgi gösterilir.
+        showToast(t(lang, 'adFallbackReward'), 2400);
         return;
       }
       let res: AdResult | undefined;
       try {
         res = await showRewardedAd(placement, (ms) => setAdRemaining(ms));
       } catch (err) {
-        // showRewardedAd normalde fırlatmaz; beklenmedik hata yine de loglanır ve fallback uygulanır.
+        // showRewardedAd normalde fırlatmaz; beklenmedik hata yine de loglanır.
         console.warn('[ads] startAd beklenmedik hata:', err);
-        res = { rewarded: false, fallback: true, reason: 'error' };
+        res = { rewarded: false, fallback: false, reason: 'error' };
       } finally {
         setAdRemaining(null);
       }
@@ -212,10 +213,9 @@ export default function GameScreen() {
         showToast(t(lang, 'adClosedEarly'));
         return;
       }
-      // Reklam hazır değil / yüklenemedi: butonu kilitlemek yerine ödülü doğrudan ver
-      // ve kısa bir bilgilendirme göster. Sonraki reklam arka planda yüklenir.
-      onReward();
-      showToast(t(lang, 'adFallbackReward'));
+      // Reklam hazır değil / yüklenemedi / hata / zaman aşımı: ÖDÜL VERİLMEZ.
+      // Kullanıcıya tekrar denemesi söylenir; sıradaki reklam arka planda yüklenmeye devam eder.
+      showToast(t(lang, 'adFallbackReward'), 2400);
     },
     [g.removeAds, lang, showToast]
   );
@@ -399,15 +399,14 @@ export default function GameScreen() {
       grantAddTube();
     };
     try {
-      if (ENABLE_IAP_AND_ADS && !g.removeAds) {
-        // startAd: "gameover_continue_tube" placement'ı için rewarded ad hazırsa gösterir +
-        // tamamlanınca ödül; yüklenemezse fallback ödülü verir.
-        await startAd(reward, 'continue_tube');
-      } else {
-        // Reklam SDK'sı/bayrağı kapalı (veya reklamlar kaldırılmış): kısa bekleme + güvenli ödül.
-        await waitMs(AD_FALLBACK_WAIT_MS);
+      if (g.removeAds) {
+        // Reklamları kaldırma satın alınmış: reklam gerekmez, ödül doğrudan verilir.
         reward();
-        if (adSessionRef.current === session) showToast(t(lang, 'adReward'));
+        showToast(t(lang, 'adReward'));
+      } else {
+        // startAd: "gameover_continue_tube" placement'ı için rewarded ad hazırsa gösterir +
+        // tamamlanınca ödül verir. Reklam yüklenemezse ödül VERİLMEZ, tekrar dene mesajı çıkar.
+        await startAd(reward, 'continue_tube');
       }
     } finally {
       continueBusyRef.current = false;
@@ -518,33 +517,39 @@ export default function GameScreen() {
   const tubeW = Math.min(52, (W - 44) / cols - 12);
   const tubeH = tubeW * 2.65;
 
-  // "Devam Et · +1 Tüp" butonu: ödüllü reklam yüklendiyse "Reklam İzle (+1 Tüp)",
-  // yükleniyorsa disabled "Reklam Yükleniyor...", reklam yoksa/hata verdiyse ücretsiz fallback.
-  const continueMode: 'free' | 'watch' | 'loading' =
-    !ENABLE_IAP_AND_ADS ||
-    g.removeAds ||
-    continueAdStatus === 'error' ||
-    continueAdStatus === 'disabled'
-      ? 'free'
-      : continueAdStatus === 'loaded'
-      ? 'watch'
-      : 'loading';
-  const continueDisabled = continueBusy || continueMode === 'loading';
+  // "Devam Et · +1 Tüp" butonu:
+  //   free    → reklamları kaldırma satın alınmış: "Devam Et · +1 Tüp (Ücretsiz)"
+  //   watch   → reklam yüklendi: "Reklam İzle (+1 Tüp)"
+  //   loading → reklam yükleniyor: disabled "Reklam Yükleniyor..."
+  //   failed  → reklam yok/yüklenemedi: disabled "Reklam şu an yüklenemedi, lütfen tekrar dene."
+  // Ücretsiz ödül/altın/devam yalnızca 'free' (removeAds sahibi) durumunda verilir.
+  const continueMode: 'free' | 'watch' | 'loading' | 'failed' = g.removeAds
+    ? 'free'
+    : !ENABLE_IAP_AND_ADS || continueAdStatus === 'disabled' || continueAdStatus === 'error'
+    ? 'failed'
+    : continueAdStatus === 'loaded'
+    ? 'watch'
+    : 'loading';
+  const continueDisabled = continueBusy || continueMode === 'loading' || continueMode === 'failed';
   const continueLabel = continueBusy
     ? t(lang, 'adPlaying')
     : continueMode === 'watch'
     ? t(lang, 'continueWithAdTube')
     : continueMode === 'loading'
     ? t(lang, 'adLoading')
+    : continueMode === 'failed'
+    ? t(lang, 'adFallbackReward')
     : t(lang, 'continueTubeFree');
   // Açıklama metni, butonun durumuyla aynı şeyi anlatır:
-  //   watch → reklamla +1 tüp, loading → reklam hazırlanıyor, free → seçeneklerden birini seç.
+  //   watch → reklamla +1 tüp, loading → reklam hazırlanıyor, failed → tekrar dene, free → seçenekler.
   const continueSubtitle = continueBusy && continueMode !== 'free'
     ? t(lang, 'adPlaying')
     : continueMode === 'watch'
     ? t(lang, 'noMovesSubAd')
     : continueMode === 'loading'
     ? t(lang, 'noMovesSubAdLoading')
+    : continueMode === 'failed'
+    ? t(lang, 'adFallbackReward')
     : t(lang, 'noMovesSub');
 
   const safeNextMs = Number.isFinite(nextLifeMs) ? Math.max(0, nextLifeMs) : 0;

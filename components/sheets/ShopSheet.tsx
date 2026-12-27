@@ -96,14 +96,18 @@ export default function ShopSheet() {
           <View style={[s.divider, { backgroundColor: theme.border }]} />
           <Pressable
             disabled={removeAds}
-            style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }, removeAds && { opacity: 0.5 }]}
+            style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }, removeAds && { opacity: 0.75 }]}
             onPress={buyRemoveAds}
           >
             <View style={s.rowInfo}>
               <Text style={s.rowTitle}>{t(lang, 'removeAds')}</Text>
               <Text style={s.rowDesc}>{t(lang, 'removeAdsDesc')}</Text>
             </View>
-            <Text style={s.actionText}>{removeAds ? t(lang, 'owned') : t(lang, 'buy')}</Text>
+            <View style={[s.removeAdsAction, removeAds && { backgroundColor: 'transparent' }]}>
+              <Text style={[s.removeAdsActionText, removeAds && { color: '#F8FAFC' }]}>
+                {removeAds ? t(lang, 'owned') : t(lang, 'buy')}
+              </Text>
+            </View>
           </Pressable>
 
           <View style={[s.divider, { backgroundColor: theme.border }]} />
@@ -239,6 +243,22 @@ const s = StyleSheet.create({
   rowDesc: { color: '#94A3B8', fontSize: 12, marginTop: 3 },
   actionBtn: { backgroundColor: '#FACC15', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
   actionText: { color: '#0B1020', fontSize: 13, fontWeight: '800' },
+  // "Reklamları Kaldır" → Satın Al: parlak altın zemin + açık renk border + koyu metin
+  // (kontrast ≈ 12:1) ve hafif gölge; pasif "Sahipsin" halinde border korunur, metin açık renk olur.
+  removeAdsAction: {
+    backgroundColor: '#FDE047',
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: '#FEF9C3',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    shadowColor: '#000000',
+    shadowOpacity: 0.35,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  removeAdsActionText: { color: '#111827', fontSize: 14, fontWeight: '900' },
   coinsNote: { color: '#94A3B8', fontSize: 12, textAlign: 'center', marginTop: 12, fontVariant: ['tabular-nums'] },
   switchTrack: { width: 48, height: 28, borderRadius: 14, justifyContent: 'center', paddingHorizontal: 3 },
   switchKnob: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#F8FAFC' },

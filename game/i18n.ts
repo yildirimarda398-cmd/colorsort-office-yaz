@@ -126,8 +126,8 @@ export const STR: Dict = {
   seasonRank: { tr: 'Sıralaman', en: 'Your rank' },
   // reklam fallback
   adFallbackReward: {
-    tr: 'Reklam şu an yüklenemedi. Ödülün yine de hesabına eklendi.',
-    en: 'The ad could not load right now. Your reward was still added.',
+    tr: 'Reklam şu an yüklenemedi, lütfen tekrar dene.',
+    en: 'The ad could not load right now, please try again.',
   },
   adClosedEarly: {
     tr: 'Ödül için reklamı sonuna kadar izlemelisin.',

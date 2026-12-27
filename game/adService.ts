@@ -513,6 +513,11 @@ export interface IapPack {
 export const REMOVE_ADS_PRODUCT_ID = 'com.colorsortpro.remove_ads';
 export const REMOVE_ADS_PRICE = '59,99 TL';
 
+// Altın paketleri: ürün ID'leri (productId) ve fiyat etiketleri App Store Connect'teki
+// mevcut ürün/kademelerle aynı kalır; yalnızca verilen altın miktarları güncellendi.
+//   Küçük: +250 altın (59,99 TL) · Orta: +600 altın (119,99 TL) · Büyük: +1000 altın (149,99 TL)
+// Büyük paketi App Store Connect'te 179,99 TL kademesine çekerseniz priceLabel'ı da
+// '179,99 TL' yapın.
 export const IAP_PACKS: IapPack[] = [
   {
     id: 'coins_s',
@@ -523,13 +528,13 @@ export const IAP_PACKS: IapPack[] = [
   {
     id: 'coins_m',
     productId: 'com.colorsortpro.coins_750',
-    coins: 750,
+    coins: 600,
     priceLabel: '119,99 TL',
   },
   {
     id: 'coins_l',
     productId: 'com.colorsortpro.coins_2000',
-    coins: 2000,
+    coins: 1000,
     priceLabel: '149,99 TL',
   },
 ];
