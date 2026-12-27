@@ -1,0 +1,491 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  Pressable,
+  Modal,
+  TextInput,
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useGame } from '../../game/GameContext';
+import { t } from '../../game/i18n';
+import { getTheme } from '../../game/themes';
+import {
+  ENABLE_LIVE_LEAGUE,
+  isSupabaseConfigured,
+  fetchTopLeague,
+  submitScore,
+} from '../../game/leaderboardService';
+import {
+  buildLeagueBoard,
+  weekKey,
+  type LeagueBoardEntry,
+  type LocalLeagueRow,
+} from '../../game/league';
+import { getProfile, saveProfile, type PlayerProfile } from '../../game/profile';
+import { validateDisplayName } from '../../game/nameFilter';
+
+interface Props {
+  tier?: string;
+  week?: string;
+  userCups?: number;
+  lang?: 'tr' | 'en';
+  /** Sheet görünürken canlı lig 20 saniyede bir yenilenir; kapanınca interval temizlenir. */
+  visible?: boolean;
+}
+
+const ROW_HEIGHT = 56;
+const REFRESH_MS = 20000;
+const LAST_SUBMIT_KEY = '@renk_siralama_league_submit_v1';
+const MAX_DELTA = 500;
+
+export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: Props) {
+  const g = useGame();
+  const lang = langProp ?? g.lang ?? 'tr';
+  const theme = useMemo(() => getTheme(g.themeId), [g.themeId]);
+  const listRef = useRef<FlatList<LeagueBoardEntry>>(null);
+
+  // Canlı lig yalnızca bayrak açık + Supabase env tanımlıysa çalışır.
+  const liveMode = ENABLE_LIVE_LEAGUE && isSupabaseConfigured;
+  const wk = week || weekKey();
+
+  const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const [needsName, setNeedsName] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [entries, setEntries] = useState<LeagueBoardEntry[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  // Her yenileme kendi AbortController'ını alır; yeni tıklama öncekini iptal eder.
+  const abortRef = useRef<AbortController | null>(null);
+  const reqSeqRef = useRef(0);
+
+  const safeScore = Number.isFinite(Number(userCups))
+    ? Number(userCups)
+    : Number.isFinite(Number(g.league?.cups))
+    ? Number(g.league.cups)
+    : 0;
+
+  const localRow = useMemo<LocalLeagueRow>(
+    () => ({
+      playerId: profile?.userId || 'local',
+      displayName: profile?.displayName || (lang === 'tr' ? 'Sen' : 'You'),
+      weeklyScore: Math.max(0, Math.floor(safeScore)),
+      level: g.level,
+    }),
+    [profile, lang, safeScore, g.level]
+  );
+
+  const localBoard = useMemo(
+    () => buildLeagueBoard([], localRow, { lang, maxRows: 50 }),
+    [localRow, lang]
+  );
+
+  // ---- Profil (yalnızca canlı modda gerekir) ----
+  useEffect(() => {
+    if (!liveMode) return;
+    let active = true;
+    (async () => {
+      const p = await getProfile();
+      if (!active) return;
+      setProfile(p);
+      if (!p.displayName) {
+        setNameInput(lang === 'tr' ? 'Oyuncu' : 'Player');
+        setNeedsName(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveMode]);
+
+  // ---- Canlı liste: açılışta yükle + 20 sn'de bir yenile + kapanınca temizle ----
+  // Her çağrı (interval veya Tekrar Dene) önce uçuştaki isteği iptal eder, yeni bir
+  // AbortController ile puan farkını (submitScore) gönderir ve listeyi (fetchTopLeague)
+  // taze istek olarak çeker. Böylece takılı/iptal edilmemiş eski istek yeniyi kilitlemez.
+  const runRefresh = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeqRef.current;
+    const isCurrent = () => seq === reqSeqRef.current && !controller.signal.aborted;
+
+    setLoading(true);
+    try {
+      // Sunucuya yerel puan farkını gönder (hata/iptal olsa da liste yüklemeye devam eder).
+      if (profile?.displayName && safeScore > 0) {
+        try {
+          const raw = await AsyncStorage.getItem(LAST_SUBMIT_KEY);
+          const prev = raw ? (JSON.parse(raw) as { weekKey?: string; score?: number }) : null;
+          const base =
+            prev && prev.weekKey === wk && Number.isFinite(Number(prev.score))
+              ? Math.max(0, Math.floor(Number(prev.score)))
+              : 0;
+          const delta = Math.max(0, Math.floor(safeScore - base));
+          if (delta > 0 && isCurrent()) {
+            const chunk = Math.min(MAX_DELTA, delta);
+            const ok = await submitScore(profile.userId, profile.displayName, wk, chunk, g.level, {
+              signal: controller.signal,
+            });
+            if (ok && isCurrent()) {
+              await AsyncStorage.setItem(
+                LAST_SUBMIT_KEY,
+                JSON.stringify({ weekKey: wk, score: base + chunk })
+              );
+            }
+          }
+        } catch {
+          // yerel kayıt okunamadı / istek iptal edildi: liste yine de yüklenir
+        }
+      }
+      if (!isCurrent()) return;
+
+      const res = await fetchTopLeague(wk, 50, { signal: controller.signal });
+      if (!isCurrent()) return; // eski/iptal edilmiş isteğin geç yanıtı yeni durumu ezmesin
+
+      if (!res.ok) {
+        const shortCode =
+          res.code || (res.status ? `HTTP_${res.status}` : res.error === 'network' ? 'NETWORK' : 'ERROR');
+        // Ağ/sunucu hatası: sebep loglanır, sakin durum etiketi + kısa kod gösterilir,
+        // tablo yerel sıralamaya düşer.
+        console.warn('Lig listesi yenilenemedi:', {
+          status: res.status,
+          code: res.code ?? shortCode,
+          message: res.message,
+        });
+        setLoadError(true);
+        setErrorCode(shortCode);
+        setEntries(buildLeagueBoard([], localRow, { lang, maxRows: 50 }));
+      } else {
+        setLoadError(false);
+        setErrorCode(null);
+        setEntries(buildLeagueBoard(res.rows, localRow, { lang, maxRows: 50 }));
+      }
+    } catch (e) {
+      if (!isCurrent()) return;
+      const message = e instanceof Error ? e.message : String(e);
+      console.warn('Lig listesi yenilenemedi:', { status: 0, code: 'NETWORK', message });
+      setLoadError(true);
+      setErrorCode('NETWORK');
+      setEntries(buildLeagueBoard([], localRow, { lang, maxRows: 50 }));
+    } finally {
+      // İstek nasıl biterse bitsin (başarı, hata, abort, timeout) yükleme durumu kapanır.
+      if (seq === reqSeqRef.current) {
+        setLoading(false);
+        if (abortRef.current === controller) abortRef.current = null;
+      }
+    }
+  }, [profile, safeScore, g.level, wk, localRow, lang]);
+
+  const handleRetry = useCallback(() => {
+    // Buton hiçbir zaman disabled kalmaz: yükleme sürerken bile yeni istek başlatır.
+    void runRefresh();
+  }, [runRefresh]);
+
+  useEffect(() => {
+    if (!liveMode || !visible) return;
+    void runRefresh();
+    const id = setInterval(() => {
+      void runRefresh();
+    }, REFRESH_MS);
+    return () => {
+      clearInterval(id);
+      // Sheet kapandığında uçuştaki isteği iptal et; geç yanıtlar yok sayılsın.
+      reqSeqRef.current++;
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, [liveMode, visible, runRefresh]);
+
+  const myIndex = useMemo(() => entries.findIndex((e) => e.isUser), [entries]);
+  const myEntry = myIndex >= 0 ? entries[myIndex] : null;
+
+  const scrollToMe = useCallback(() => {
+    if (myIndex < 0) return;
+    listRef.current?.scrollToIndex({ index: myIndex, animated: true, viewPosition: 0.5 });
+  }, [myIndex]);
+
+  const confirmName = useCallback(async () => {
+    setNameError('');
+    const validation = validateDisplayName(nameInput);
+    if (!validation.valid) {
+      setNameError(
+        validation.reason === 'length'
+          ? lang === 'tr'
+            ? 'İsim 3-16 karakter olmalı'
+            : 'Name must be 3-16 characters'
+          : validation.reason === 'charset'
+          ? lang === 'tr'
+            ? 'Sadece harf, rakam ve alt çizgi kullan'
+            : 'Use only letters, numbers and underscore'
+          : lang === 'tr'
+          ? 'Bu isim uygun değil'
+          : 'This name is not allowed'
+      );
+      return;
+    }
+    const saved = await saveProfile({ displayName: nameInput });
+    setProfile(saved);
+    setNeedsName(false);
+  }, [nameInput, lang]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: LeagueBoardEntry }) => {
+      const isMe = item.isUser;
+      return (
+        <View
+          style={[
+            styles.row,
+            { backgroundColor: theme.panel, borderColor: 'transparent' },
+            isMe && { backgroundColor: '#0F2942', borderColor: '#38BDF8' },
+          ]}
+        >
+          <Text style={[styles.rank, item.rank <= 3 && { color: '#FACC15' }]}>#{item.rank}</Text>
+          <Text style={[styles.name, isMe && { color: '#FACC15' }]} numberOfLines={1}>
+            {isMe ? `${item.displayName} (${t(lang, 'you')})` : item.displayName}
+          </Text>
+          <Text style={styles.cups}>
+            {item.weeklyScore} {t(lang, 'points')}
+          </Text>
+        </View>
+      );
+    },
+    [lang, theme.panel]
+  );
+
+  // ---- Yerel mod (bayrak kapalı / env yok): bot yok, dürüst "yakında" notu ----
+  if (!liveMode) {
+    return (
+      <View style={styles.wrapper}>
+        <View style={[styles.noticeCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+          <Text style={styles.noticeTitle}>{t(lang, 'leagueSoon')}</Text>
+          <Text style={styles.noticeText}>{t(lang, 'leagueLocalNote')}</Text>
+        </View>
+        <View style={[styles.row, { backgroundColor: '#0F2942', borderColor: '#38BDF8', marginTop: 12 }]}>
+          <Text style={[styles.rank, { color: '#FACC15' }]}>#1</Text>
+          <Text style={[styles.name, { color: '#FACC15' }]}>
+            {lang === 'tr' ? 'Sen' : 'You'}
+          </Text>
+          <Text style={styles.cups}>
+            {safeScore} {t(lang, 'points')}
+          </Text>
+        </View>
+        <View style={[styles.localStat, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+          <Text style={styles.localStatLabel}>{t(lang, 'cups')}</Text>
+          <Text style={styles.localStatValue}>{safeScore}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  const listData = entries.length > 0 ? entries : localBoard;
+
+  return (
+    <View style={styles.wrapper}>
+      <Text style={styles.liveNote}>{t(lang, 'leagueLiveNote')}</Text>
+      {loadError ? (
+        <View style={[styles.statusRow, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+          <View style={styles.statusDot} />
+          <Text style={styles.statusText} numberOfLines={2}>
+            {t(lang, 'leagueOfflineStatus')}
+          </Text>
+          {errorCode ? (
+            <View style={styles.codeChip}>
+              <Text style={styles.codeText}>{errorCode.replace(/^HTTP_/, 'HTTP ')}</Text>
+            </View>
+          ) : null}
+          <Pressable
+            onPress={handleRetry}
+            hitSlop={6}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.retryBtn,
+              loading && { opacity: 0.6 },
+              pressed && { transform: [{ scale: 0.96 }] },
+            ]}
+          >
+            <Text style={styles.retryBtnText}>{t(lang, 'leagueRetry')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      <View style={styles.header}>
+        <Text style={styles.myRank}>
+          {t(lang, 'seasonRank')}: {myEntry ? `#${myEntry.rank}` : '-'}
+        </Text>
+        <Pressable
+          onPress={scrollToMe}
+          disabled={myIndex < 0}
+          style={({ pressed }) => [
+            styles.goBtn,
+            myIndex < 0 && { opacity: 0.4 },
+            pressed && { transform: [{ scale: 0.96 }] },
+          ]}
+        >
+          <Text style={styles.goBtnText}>{lang === 'tr' ? 'Bana Git' : 'Go to Me'}</Text>
+        </Pressable>
+      </View>
+      <FlatList
+        ref={listRef}
+        data={listData}
+        keyExtractor={(item) => item.playerId}
+        renderItem={renderItem}
+        initialNumToRender={15}
+        maxToRenderPerBatch={15}
+        windowSize={9}
+        removeClippedSubviews
+        ListEmptyComponent={
+          <Text style={styles.emptyNote}>{t(lang, 'leagueLiveEmpty')}</Text>
+        }
+        getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
+        onScrollToIndexFailed={(info) => {
+          listRef.current?.scrollToOffset({
+            offset: info.index * ROW_HEIGHT,
+            animated: true,
+          });
+        }}
+        contentContainerStyle={styles.container}
+      />
+
+      <Modal visible={needsName} transparent animationType="fade" onRequestClose={() => setNeedsName(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+            <Text style={styles.modalTitle}>
+              {lang === 'tr' ? 'Takma Adını Seç' : 'Choose Your Nickname'}
+            </Text>
+            <TextInput
+              value={nameInput}
+              onChangeText={setNameInput}
+              placeholder={lang === 'tr' ? 'Takma ad' : 'Nickname'}
+              placeholderTextColor="#64748B"
+              maxLength={24}
+              style={[styles.input, { borderColor: theme.border }]}
+            />
+            {nameError ? <Text style={styles.nameError}>{nameError}</Text> : null}
+            <Pressable style={styles.saveBtn} onPress={confirmName}>
+              <Text style={styles.saveBtnText}>{lang === 'tr' ? 'Kaydet' : 'Save'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+export default LeagueSheet;
+
+const styles = StyleSheet.create({
+  wrapper: { height: 460 },
+  liveNote: { color: '#94A3B8', fontSize: 11, fontWeight: '600', marginBottom: 8, paddingHorizontal: 8 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    paddingBottom: 10,
+    gap: 10,
+  },
+  myRank: { color: '#F8FAFC', fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  goBtn: {
+    backgroundColor: '#FACC15',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  goBtnText: { color: '#0B1020', fontSize: 12, fontWeight: '800' },
+  container: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    paddingHorizontal: 4,
+    paddingBottom: 24,
+  },
+  row: {
+    height: ROW_HEIGHT - 6,
+    marginBottom: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  rank: { color: '#E2E8F0', fontWeight: '800', fontSize: 13, width: 44, fontVariant: ['tabular-nums'] },
+  name: { color: '#F8FAFC', fontSize: 14, fontWeight: '600', flex: 1, minWidth: 0 },
+  cups: { color: '#E2E8F0', fontSize: 12, fontWeight: '700', flexShrink: 0, fontVariant: ['tabular-nums'] },
+  noticeCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 6 },
+  noticeTitle: { color: '#FACC15', fontSize: 14, fontWeight: '800' },
+  noticeText: { color: '#94A3B8', fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  localStat: {
+    marginTop: 10,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  localStatLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  localStatValue: { color: '#FACC15', fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FACC15' },
+  statusText: { flex: 1, color: '#CBD5E1', fontSize: 11, fontWeight: '600', lineHeight: 15 },
+  codeChip: {
+    backgroundColor: 'rgba(148,163,184,0.16)',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  codeText: { color: '#CBD5E1', fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  retryBtn: {
+    borderWidth: 1,
+    borderColor: '#38BDF8',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  retryBtnText: { color: '#38BDF8', fontSize: 11, fontWeight: '800' },
+  emptyNote: { color: '#94A3B8', fontSize: 12, fontWeight: '600', textAlign: 'center', paddingVertical: 24 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 20,
+    gap: 12,
+  },
+  modalTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
+  input: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: '#F8FAFC',
+    fontSize: 14,
+    backgroundColor: '#0B1020',
+  },
+  saveBtn: { backgroundColor: '#FACC15', borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  saveBtnText: { color: '#0B1020', fontSize: 14, fontWeight: '800' },
+  nameError: { color: '#EF4444', fontSize: 12, fontWeight: '700' },
+});

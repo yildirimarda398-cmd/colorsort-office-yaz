@@ -1,0 +1,426 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<title>Renk Sıralama — App Store Screenshot Generator (2064x2752)</title>
+<style>
+  body { margin: 0; background: #0b0f19; color: #e2e8f0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { padding: 20px 24px; border-bottom: 1px solid #1e293b; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; flex: 1; }
+  button { background: #facc15; color: #0b1020; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+  button.ghost { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; padding: 24px; }
+  .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  canvas { width: 100%; height: auto; border-radius: 10px; background: #000; max-width: 100%; }
+  .meta { font-size: 12px; color: #94a3b8; }
+  .name { font-weight: 700; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Renk Sıralama / Color Sort — 2064×2752 iPad 13" Screenshots</h1>
+  <button class="ghost" onclick="downloadAll()">Tümünü İndir (5 PNG)</button>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+const W = 1206, H = 2622; // tasarım tabanı (tüm ekranlar bu koordinatlarla çizilir)
+const OUT_W = 2064, OUT_H = 2752; // 13" iPad dikey çıktı
+const FIT = Math.min(OUT_W / W, OUT_H / H);
+const OFF_X = (OUT_W - W * FIT) / 2;
+const OFF_Y = (OUT_H - H * FIT) / 2;
+
+const PALETTE = ['#EF4444', '#3B82F6', '#FACC15', '#22C55E', '#A855F7', '#EC4899', '#06B6D4', '#EA580C'];
+const THEMES = [
+  { name: 'Gece', bg: '#0B1020', panel: '#131A30', border: '#253052' },
+  { name: 'Mermer', bg: '#161922', panel: '#1F2430', border: '#353C4E' },
+  { name: 'Bakır', bg: '#1A120E', panel: '#261A14', border: '#4A3326' },
+  { name: 'Obsidyen', bg: '#07090F', panel: '#0F131F', border: '#232B3E' },
+];
+
+function rr(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function fillRR(ctx, x, y, w, h, r, color) {
+  rr(ctx, x, y, w, h, r);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function text(ctx, str, x, y, size, color, weight = '700', align = 'left') {
+  ctx.font = `${weight} ${size}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(str, x, y);
+}
+
+function bgGradient(ctx, c1, c2) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, c1);
+  g.addColorStop(1, c2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // subtle radial glow
+  const r = ctx.createRadialGradient(W / 2, H * 0.3, 20, W / 2, H * 0.3, 900);
+  r.addColorStop(0, 'rgba(250,204,21,0.10)');
+  r.addColorStop(1, 'rgba(250,204,21,0)');
+  ctx.fillStyle = r;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function phoneFrame(ctx) {
+  // iPhone-like outer frame with Dynamic Island
+  const pad = 46;
+  ctx.save();
+  rr(ctx, pad, pad, W - pad * 2, H - pad * 2, 150);
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.restore();
+  // Dynamic Island
+  fillRR(ctx, W / 2 - 175, 96, 350, 90, 45, '#000000');
+  fillRR(ctx, W / 2 + 90, 124, 22, 22, 11, '#1e293b');
+}
+
+function header(ctx, title, sub) {
+  text(ctx, title, W / 2, 250, 84, '#F8FAFC', '800', 'center');
+  text(ctx, sub, W / 2, 340, 42, '#94A3B8', '600', 'center');
+}
+
+function footer(ctx, line) {
+  fillRR(ctx, 160, H - 220, W - 320, 110, 55, 'rgba(15,23,42,0.75)');
+  text(ctx, line, W / 2, H - 152, 40, '#E2E8F0', '600', 'center');
+}
+
+function topBar(ctx, theme, lives = 4, coins = 120, level = 12) {
+  const y = 430;
+  fillRR(ctx, 110, y, 300, 96, 48, theme.panel);
+  text(ctx, `Bölüm ${level}`, 144, y + 62, 38, '#F8FAFC', '800');
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i < lives ? '#FACC15' : '#334155';
+    ctx.beginPath();
+    ctx.arc(560 + i * 58, y + 48, 22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  fillRR(ctx, W - 390, y, 280, 96, 48, theme.panel);
+  text(ctx, `● ${coins}`, W - 250, y + 62, 38, '#FACC15', '800', 'center');
+}
+
+function tube(ctx, x, y, w, h, layers) {
+  fillRR(ctx, x, y, w, h, 40, 'rgba(15,23,42,0.85)');
+  ctx.save();
+  rr(ctx, x, y, w, h, 40);
+  ctx.clip();
+  const unit = (h - 16) / 4;
+  layers.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x + 6, y + h - 8 - (i + 1) * unit, w - 12, unit + 2);
+  });
+  ctx.restore();
+  rr(ctx, x, y, w, h, 40);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+}
+
+function actionBar(ctx, theme) {
+  const y = 1980, gap = 14, pad = 80;
+  const bw = (W - pad * 2 - gap * 3) / 4;
+  const labels = ['Geri Al', 'Karıştır', '+1 Tüp', 'Zor Mod'];
+  labels.forEach((l, i) => {
+    const x = pad + i * (bw + gap);
+    fillRR(ctx, x, y, bw, 110, 30, theme.panel);
+    rr(ctx, x, y, bw, 110, 30);
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    text(ctx, l, x + bw / 2, y + 68, 33, i === 3 ? '#FACC15' : '#F8FAFC', '600', 'center');
+  });
+}
+
+function tabBar(ctx, theme, active = 0) {
+  const y = 2190;
+  fillRR(ctx, W / 2 - 520, y, 1040, 140, 50, theme.panel);
+  const tabs = ['Ödüller', 'Görevler', 'Lig', 'Mağaza'];
+  tabs.forEach((tb, i) => {
+    const x = W / 2 - 520 + 130 + i * 260;
+    text(ctx, tb, x, y + 84, 34, i === active ? '#FACC15' : '#94A3B8', '700', 'center');
+  });
+}
+
+function boardTubes(ctx, tubes, theme, y = 760) {
+  const n = tubes.length;
+  const gap = 30;
+  const tw = Math.min(150, (W - 220 - gap * (n - 1)) / n);
+  const th = tw * 2.65;
+  const total = n * tw + (n - 1) * gap;
+  const startX = (W - total) / 2;
+  tubes.forEach((t, i) => tube(ctx, startX + i * (tw + gap), y, tw, th, t));
+}
+
+// ---------- SCREEN 1: Ana oyun ----------
+function drawScreen1(ctx) {
+  const t = THEMES[0];
+  bgGradient(ctx, '#0B1020', '#0E1528');
+  header(ctx, 'Renk Sıralama', 'Renkleri tüplere ayır, bölümü tamamla');
+  phoneFrame(ctx);
+  topBar(ctx, t, 4, 120, 12);
+  boardTubes(ctx, [
+    ['#EF4444', '#3B82F6', '#FACC15', '#22C55E'],
+    ['#A855F7', '#EC4899', '#EF4444', '#FACC15'],
+    ['#22C55E', '#06B6D4', '#3B82F6', '#A855F7'],
+    ['#06B6D4', '#EC4899', '#EA580C', '#EA580C'],
+    ['#FACC15', '#22C55E'],
+    ['#EF4444', '#3B82F6'],
+    [],
+  ], t, 800);
+  text(ctx, 'Seçili tüpten renkleri sırala', W / 2, 1880, 36, '#94A3B8', '600', 'center');
+  actionBar(ctx, t);
+  tabBar(ctx, t, 0);
+  footer(ctx, 'Her bölüm yeni bir renk bulmacası');
+}
+
+// ---------- SCREEN 2: Bölüm tamamlama ----------
+function drawScreen2(ctx) {
+  const t = THEMES[0];
+  bgGradient(ctx, '#0B1020', '#0F1A2E');
+  header(ctx, 'Bölüm Tamamlandı', 'İlk geçişte tam puan kazan');
+  phoneFrame(ctx);
+  topBar(ctx, t, 5, 132, 12);
+  boardTubes(ctx, [
+    ['#EF4444', '#EF4444', '#EF4444'],
+    ['#3B82F6', '#3B82F6', '#3B82F6'],
+    ['#FACC15', '#FACC15', '#FACC15'],
+    ['#22C55E', '#22C55E', '#22C55E'],
+    ['#A855F7', '#A855F7', '#A855F7'],
+    ['#EC4899', '#EC4899', '#EC4899'],
+    [],
+  ], t, 760);
+  // modal
+  const mx = 190, my = 1180, mw = W - 380, mh = 760;
+  fillRR(ctx, mx, my, mw, mh, 56, '#171A21');
+  rr(ctx, mx, my, mw, mh, 56);
+  ctx.strokeStyle = '#2A303C'; ctx.lineWidth = 4; ctx.stroke();
+  text(ctx, 'Bölüm Tamam!', W / 2, my + 120, 66, '#F8FAFC', '800', 'center');
+  text(ctx, '+12 puan', W / 2, my + 220, 52, '#FACC15', '800', 'center');
+  text(ctx, 'Geri almasız bonus: +5', W / 2, my + 290, 38, '#22C55E', '700', 'center');
+  text(ctx, '+8 altın', W / 2, my + 360, 40, '#E2E8F0', '700', 'center');
+  fillRR(ctx, mx + 70, my + 440, mw - 140, 110, 32, '#FACC15');
+  text(ctx, 'Sonraki Bölüm', W / 2, my + 508, 42, '#0B1020', '800', 'center');
+  fillRR(ctx, mx + 70, my + 580, mw - 140, 100, 32, 'transparent');
+  rr(ctx, mx + 70, my + 580, mw - 140, 100, 32);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.stroke();
+  text(ctx, 'Reklam İzle 2x Altın', W / 2, my + 642, 38, '#E2E8F0', '700', 'center');
+  footer(ctx, 'Puanlar haftalık lig sıralamasına işlenir');
+}
+
+// ---------- SCREEN 3: Lig ----------
+function drawScreen3(ctx) {
+  const t = THEMES[0];
+  bgGradient(ctx, '#0B1020', '#101A33');
+  header(ctx, 'Haftalık Lig', '100 oyunculu dünya sıralaması');
+  phoneFrame(ctx);
+  const players = [
+    ['🇹🇷', 'Zeynep', 412], ['🇺🇸', 'Jake', 388], ['🇯🇵', 'Haruto', 356],
+    ['🇩🇪', 'Lukas', 301], ['🇧🇷', 'Lucas', 264], ['🇰🇷', 'Minjun', 232],
+    ['🇹🇷', 'Elif', 198], ['🇺🇸', 'Emma', 176], ['🇫🇷', 'Louis', 154],
+  ];
+  const px = 130, pw = W - 260;
+  fillRR(ctx, px, 430, pw, 130, 36, t.panel);
+  text(ctx, 'Sıralaman: #42', px + 44, 490, 44, '#F8FAFC', '800');
+  text(ctx, '1.860 puan', px + 44, 540, 34, '#94A3B8', '600');
+  fillRR(ctx, px + pw - 290, 452, 250, 84, 42, '#FACC15');
+  text(ctx, 'Bana Git', px + pw - 165, 506, 36, '#0B1020', '800', 'center');
+  let y = 610;
+  players.forEach((p, i) => {
+    const me = i === 4;
+    fillRR(ctx, px, y, pw, 150, 34, me ? '#0F2942' : t.panel);
+    rr(ctx, px, y, pw, 150, 34);
+    ctx.strokeStyle = me ? '#38BDF8' : 'transparent'; ctx.lineWidth = 4; ctx.stroke();
+    text(ctx, `#${i + 1}`, px + 44, y + 92, 40, i < 3 ? '#FACC15' : '#E2E8F0', '800');
+    text(ctx, p[0], px + 150, y + 98, 52, '#F8FAFC', '600');
+    text(ctx, me ? `${p[1]} (Sen)` : p[1], px + 250, y + 92, 42, me ? '#FACC15' : '#F8FAFC', '700');
+    text(ctx, `${p[2]} puan`, px + pw - 40, y + 92, 36, '#E2E8F0', '700', 'right');
+    y += 168;
+  });
+  footer(ctx, 'Sezon her hafta yeniden başlar');
+}
+
+// ---------- SCREEN 4: Mağaza ----------
+function drawScreen4(ctx) {
+  const t = THEMES[0];
+  bgGradient(ctx, '#0B1020', '#121A2C');
+  header(ctx, 'Mağaza', 'Altın paketleri, temalar ve reklamsız deneyim');
+  phoneFrame(ctx);
+  const px = 130, pw = W - 260;
+  let y = 430;
+  text(ctx, 'Altın Paketleri', px, y + 50, 48, '#F8FAFC', '800');
+  y += 90;
+  const packs = [
+    ['+250', '59,99 TL'], ['+750', '119,99 TL'], ['+2000', '149,99 TL'],
+  ];
+  const g = 24, cw = (pw - g * 2) / 3;
+  packs.forEach((p, i) => {
+    const x = px + i * (cw + g);
+    fillRR(ctx, x, y, cw, 210, 34, t.panel);
+    rr(ctx, x, y, cw, 210, 34); ctx.strokeStyle = t.border; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, p[0], x + cw / 2, y + 96, 48, '#FACC15', '800', 'center');
+    text(ctx, p[1], x + cw / 2, y + 158, 32, '#94A3B8', '600', 'center');
+  });
+  y += 290;
+  // remove ads
+  fillRR(ctx, px, y, pw, 190, 34, t.panel);
+  text(ctx, 'Reklamları Kaldır', px + 44, y + 86, 44, '#F8FAFC', '800');
+  text(ctx, 'Tüm reklam pencereleri kalıcı olarak kalkar.', px + 44, y + 138, 30, '#94A3B8', '600');
+  fillRR(ctx, px + pw - 260, y + 52, 220, 86, 26, '#FACC15');
+  text(ctx, 'Satın Al', px + pw - 150, y + 108, 34, '#0B1020', '800', 'center');
+  y += 260;
+  text(ctx, 'Temalar', px, y + 40, 48, '#F8FAFC', '800');
+  y += 80;
+  const themes = [['Gece', 'Kullanımda'], ['Mermer', '450'], ['Bakır', '800'], ['Obsidyen', '7. gün ödülü']];
+  themes.forEach((th, i) => {
+    fillRR(ctx, px, y, pw, 170, 34, t.panel);
+    text(ctx, th[0], px + 44, y + 78, 42, '#F8FAFC', '700');
+    text(ctx, th[1], px + 44, y + 126, 30, '#94A3B8', '600');
+    if (i === 0) {
+      fillRR(ctx, px + pw - 260, y + 48, 220, 76, 24, '#1E293B');
+      text(ctx, 'Kullanımda', px + pw - 150, y + 98, 28, '#F8FAFC', '700', 'center');
+    }
+    y += 190;
+  });
+  fillRR(ctx, px, y + 10, pw, 120, 30, 'rgba(239,68,68,0.12)');
+  text(ctx, 'Verilerimi Sil', px + 44, y + 86, 38, '#EF4444', '800');
+  footer(ctx, 'Gizlilik Politikası ve KVKK mağaza içinde');
+}
+
+// ---------- SCREEN 5: Modlar & temalar ----------
+function drawScreen5(ctx) {
+  const t = THEMES[0];
+  bgGradient(ctx, '#0B1020', '#14172A');
+  header(ctx, 'Temalar & Zor Mod', 'Koyu temalar ve HARD zorluk seviyesi');
+  phoneFrame(ctx);
+  const px = 130, pw = W - 260;
+  let y = 460;
+  fillRR(ctx, px, y, pw, 250, 40, t.panel);
+  rr(ctx, px, y, pw, 250, 40); ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 4; ctx.stroke();
+  text(ctx, 'ZOR MOD', px + 50, y + 96, 52, '#EF4444', '800');
+  text(ctx, 'Daha fazla tüp, daha yüksek puan', px + 50, y + 160, 34, '#94A3B8', '600');
+  fillRR(ctx, px + 50, y + 190, 240, 44, 22, '#EF4444');
+  y += 310;
+  text(ctx, 'Temalar', px, y + 40, 48, '#F8FAFC', '800');
+  y += 80;
+  THEMES.forEach((th) => {
+    fillRR(ctx, px, y, pw, 220, 38, th.panel);
+    rr(ctx, px, y, pw, 220, 38); ctx.strokeStyle = th.border; ctx.lineWidth = 4; ctx.stroke();
+    // swatch
+    fillRR(ctx, px + 40, y + 46, 128, 128, 30, th.bg);
+    rr(ctx, px + 40, y + 46, 128, 128, 30); ctx.strokeStyle = th.border; ctx.lineWidth = 4; ctx.stroke();
+    text(ctx, th.name, px + 210, y + 106, 48, '#F8FAFC', '800');
+    text(ctx, th.bg.toUpperCase(), px + 210, y + 160, 32, '#94A3B8', '600');
+    y += 250;
+  });
+  text(ctx, '7 günlük giriş serisiyle Obsidyen teması', W / 2, y + 80, 36, '#94A3B8', '600', 'center');
+  footer(ctx, 'Tema seçimi tüm oyun ekranlarına uygulanır');
+}
+
+const SCREENS = [
+  { name: 'ipad-01-ana-oyun', title: 'Ana Oyun', draw: drawScreen1 },
+  { name: 'ipad-02-bolum-tamamlama', title: 'Bölüm Tamamlama', draw: drawScreen2 },
+  { name: 'ipad-03-haftalik-lig', title: 'Haftalık Lig', draw: drawScreen3 },
+  { name: 'ipad-04-magaza', title: 'Mağaza', draw: drawScreen4 },
+  { name: 'ipad-05-temalar-zor-mod', title: 'Temalar & Zor Mod', draw: drawScreen5 },
+];
+
+function renderScreen(screen) {
+  const base = document.createElement('canvas');
+  base.width = W;
+  base.height = H;
+  const bctx = base.getContext('2d');
+  bctx.setTransform(1, 0, 0, 1, 0, 0);
+  screen.draw(bctx);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = OUT_W;
+  canvas.height = OUT_H;
+  canvas.style.width = OUT_W + 'px';
+  canvas.style.height = OUT_H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#0B0F19';
+  ctx.fillRect(0, 0, OUT_W, OUT_H);
+  ctx.drawImage(base, 0, 0, W, H, OFF_X, OFF_Y, W * FIT, H * FIT);
+  return canvas;
+}
+
+function downloadCanvas(canvas, filename) {
+  // DPR=1, sabit 2064x2752 çıktı
+  const out = document.createElement('canvas');
+  out.width = 2064; out.height = 2752;
+  const octx = out.getContext('2d');
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  octx.clearRect(0, 0, 2064, 2752);
+  octx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, 2064, 2752);
+  canvas = out;
+  canvas.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, 'image/png');
+}
+
+const grid = document.getElementById('grid');
+grid.innerHTML = '';
+const rendered = [];
+SCREENS.forEach((s) => {
+  const preview = renderScreen(s);
+  rendered.push(preview);
+  const card = document.createElement('div');
+  card.className = 'card';
+  const title = document.createElement('div');
+  title.className = 'name';
+  title.textContent = `${s.name}.png`;
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = `${s.title} — ${OUT_W}×${OUT_H} px`;
+  const btn = document.createElement('button');
+  btn.textContent = 'PNG İndir';
+  btn.onclick = () => downloadCanvas(preview, `${s.name}.png`);
+  card.appendChild(title);
+  card.appendChild(preview.cloneNode ? copyPreview(preview) : preview);
+  card.appendChild(meta);
+  card.appendChild(btn);
+  grid.appendChild(card);
+});
+
+function copyPreview(canvas) {
+  // cloneNode canvas çizimini kopyalamaz; aynı görseli bas
+  const c = document.createElement('canvas');
+  c.width = 2064; c.height = 2752;
+  c.style.width = '2064px';
+  c.style.height = '2752px';
+  c.getContext('2d').drawImage(canvas, 0, 0, 2064, 2752);
+  return c;
+}
+
+function downloadAll() {
+  rendered.forEach((c, i) => {
+    setTimeout(() => downloadCanvas(c, `${SCREENS[i].name}.png`), i * 350);
+  });
+}
+</script>
+</body>
+</html>
+

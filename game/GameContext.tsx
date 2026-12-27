@@ -1,0 +1,564 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { AppState } from 'react-native';
+import * as store from './storage';
+import { initAds } from './adService';
+import { setSoundEnabled as applySoundEnabled } from './soundService';
+import type { Lang } from './i18n';
+
+export interface LeagueState {
+  tier: string;
+  week: string;
+  cups: number;
+}
+
+export interface QuestState {
+  p1: number;
+  p2: number;
+  p3: number;
+  c1: boolean;
+  c2: boolean;
+  c3: boolean;
+}
+
+const DEFAULT_QUESTS: QuestState = { p1: 0, p2: 0, p3: 0, c1: false, c2: false, c3: false };
+
+export interface GameContextValue {
+  coins: number;
+  level: number;
+  completedLevels: number[];
+  lives: number;
+  nextLifeMs: number;
+  themeId: string;
+  ownedThemes: string[];
+  obsidianUnlocked: boolean;
+  removeAds: boolean;
+  /** Ses efektleri açık mı? Varsayılan: true. */
+  soundEnabled: boolean;
+  league: LeagueState;
+  dailyHardDone: boolean;
+  loginStreak: number;
+  loginLast: string;
+  lang: Lang;
+  quests: QuestState;
+  setLang: (v: Lang) => void;
+  setCoins: (v: number) => void;
+  addCoins: (n: number) => void;
+  spendCoins: (n: number) => boolean;
+  setLevel: (v: number) => void;
+  markLevelComplete: (lvl?: number, rewardCoins?: number, rewardCups?: number) => void;
+  addCompletedLevel: (lvl: number) => void;
+  loseLife: () => void;
+  gainLife: () => void;
+  refillLives: (n?: number) => void;
+  setThemeId: (id: string) => void;
+  buyTheme: (id: string, cost: number) => boolean;
+  setObsidianUnlocked: (v: boolean) => void;
+  setRemoveAds: (v: boolean) => void;
+  setSoundEnabled: (v: boolean) => void;
+  addLeagueCups: (n: number) => void;
+  markDailyHardDone: () => void;
+  markPowerupUsed: (key: string) => void;
+  markUndoUsed: (key: string) => void;
+  completeNoUndoLevel: (lvl: number) => void;
+  claimQuest: (questId: string | number, rewardCoins?: number) => void;
+  bumpLoginStreak: () => number;
+  resetProgress: () => void;
+}
+
+const DEFAULT_LEAGUE: LeagueState = {
+  tier: 'Bronz',
+  week: 'Hafta 1',
+  cups: 0,
+};
+
+export const MAX_LIVES = 5;
+export const LIFE_REGEN_MS = 10 * 60 * 1000; // 10 dakika
+
+const GameCtx = createContext<GameContextValue | null>(null);
+
+export function GameProvider({ children }: { children: React.ReactNode }) {
+  const [hydrated, setHydrated] = useState(false);
+  const [coins, setCoinsState] = useState<number>(0);
+  const [level, setLevelState] = useState<number>(1);
+  const [completedLevels, setCompletedLevels] = useState<number[]>([]);
+  const [lives, setLives] = useState<number>(MAX_LIVES);
+  const [livesTs, setLivesTs] = useState<number>(0);
+  const [nextLifeMs, setNextLifeMs] = useState<number>(0);
+  const [themeId, setThemeIdState] = useState<string>('night');
+  const [ownedThemes, setOwnedThemes] = useState<string[]>(['night']);
+  const [obsidianUnlocked, setObsidianUnlockedState] = useState<boolean>(false);
+  const [removeAds, setRemoveAdsState] = useState<boolean>(false);
+  // Varsayılan: açık. Disk okunana kadar da sesler açık kabul edilir.
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(true);
+  const [league, setLeague] = useState<LeagueState>(DEFAULT_LEAGUE);
+  const [dailyHardDone, setDailyHardDone] = useState<boolean>(false);
+  const [loginStreak, setLoginStreak] = useState<number>(0);
+  const [loginLast, setLoginLast] = useState<string>('');
+  const [lang, setLangState] = useState<Lang>('tr');
+  const [quests, setQuests] = useState<QuestState>(DEFAULT_QUESTS);
+
+  // Anlık değer aynaları: setState gecikmeli olsa bile senkron karar vermek için.
+  const coinsRef = useRef<number>(0);
+  const livesTsRef = useRef<number>(0);
+  const loginRef = useRef<{ streak: number; last: string }>({ streak: 0, last: '' });
+
+  // ---- 1) Açılışta ÖNCE diskten oku (tek JSON kaydı) ----
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const saved = await store.loadSave();
+      if (!active) return;
+
+      coinsRef.current = saved.coins;
+      setCoinsState(saved.coins);
+      setLevelState(saved.level);
+      setCompletedLevels(saved.completedLevels);
+      setThemeIdState(saved.themeId);
+      setOwnedThemes(saved.ownedThemes);
+      setObsidianUnlockedState(saved.obsidianUnlocked);
+      setRemoveAdsState(saved.removeAds);
+      setSoundEnabledState(saved.soundEnabled !== false);
+      applySoundEnabled(saved.soundEnabled !== false);
+      setLeague(saved.league);
+      setDailyHardDone(saved.dailyHardDone);
+      setLoginStreak(saved.loginStreak);
+      setLoginLast(saved.loginLast);
+      loginRef.current = { streak: saved.loginStreak, last: saved.loginLast };
+      setLangState(saved.lang === 'en' ? 'en' : 'tr');
+      setQuests({ ...DEFAULT_QUESTS, ...saved.quests });
+
+      // Can yenilenmesini zaman damgasına göre hesapla.
+      const now = Date.now();
+      const baseLives = Math.max(0, Math.min(MAX_LIVES, saved.lives));
+      if (baseLives >= MAX_LIVES) {
+        livesTsRef.current = now;
+        setLivesTs(now);
+        setLives(MAX_LIVES);
+        setNextLifeMs(0);
+      } else {
+        const ts = saved.livesTs > 0 ? saved.livesTs : now;
+        const elapsed = Math.max(0, now - ts);
+        const gained = Math.floor(elapsed / LIFE_REGEN_MS);
+        const next = Math.min(MAX_LIVES, baseLives + gained);
+        const newTs = next >= MAX_LIVES ? now : ts + gained * LIFE_REGEN_MS;
+        const remainder = elapsed % LIFE_REGEN_MS;
+        livesTsRef.current = newTs;
+        setLivesTs(newTs);
+        setLives(next);
+        setNextLifeMs(next >= MAX_LIVES ? 0 : LIFE_REGEN_MS - remainder);
+      }
+
+      setHydrated(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // ---- 2) Her değişimde tek JSON kaydını diske yaz ----
+  useEffect(() => {
+    if (!hydrated) return;
+    void store.saveAll({
+      lang,
+      level,
+      coins,
+      lives,
+      livesTs: livesTsRef.current || livesTs || Date.now(),
+      themeId,
+      ownedThemes,
+      removeAds,
+      soundEnabled,
+      obsidianUnlocked,
+      completedLevels,
+      loginStreak,
+      loginLast,
+      dailyHardDone,
+      quests,
+      league,
+    });
+  }, [
+    hydrated,
+    lang,
+    level,
+    coins,
+    lives,
+    livesTs,
+    themeId,
+    ownedThemes,
+    removeAds,
+    soundEnabled,
+    obsidianUnlocked,
+    completedLevels,
+    loginStreak,
+    loginLast,
+    dailyHardDone,
+    quests,
+    league,
+  ]);
+
+  // ---- 3) Uygulama arka plana geçerken bekleyen yazmayı garanti et ----
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') {
+        void store.flushSave();
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, []);
+
+  // ---- 4) İlk ödüllü reklamı arka planda hazırla ----
+  useEffect(() => {
+    initAds();
+  }, []);
+
+  const setCoins = useCallback((v: number) => {
+    const next = Math.max(0, Math.floor(Number.isFinite(v) ? v : 0));
+    coinsRef.current = next;
+    setCoinsState(next);
+  }, []);
+
+  const addCoins = useCallback((n: number) => {
+    const delta = Math.floor(Number.isFinite(n) ? n : 0);
+    const next = Math.max(0, coinsRef.current + delta);
+    coinsRef.current = next;
+    setCoinsState(next);
+  }, []);
+
+  const spendCoins = useCallback((n: number) => {
+    const cost = Math.max(0, Math.floor(Number.isFinite(n) ? n : 0));
+    if (coinsRef.current < cost) return false;
+    const next = coinsRef.current - cost;
+    coinsRef.current = next;
+    setCoinsState(next);
+    return true;
+  }, []);
+
+  const setLevel = useCallback((v: number) => {
+    const next = Math.max(1, Math.floor(Number.isFinite(v) ? v : 1));
+    setLevelState(next);
+  }, []);
+
+  const addLeagueCups = useCallback((n: number) => {
+    const delta = Number.isFinite(Number(n)) ? Number(n) : 0;
+    setLeague((prev) => ({
+      ...prev,
+      cups: Math.max(0, (Number(prev?.cups) || 0) + delta),
+    }));
+  }, []);
+
+  const markLevelComplete = useCallback(
+    (lvl?: number, rewardCoins = 8, rewardCups = 15) => {
+      setLevelState((prevLevel) => {
+        const doneLevel = typeof lvl === 'number' && lvl >= 1 ? lvl : prevLevel;
+        const nextLevel = Math.max(prevLevel + 1, doneLevel + 1);
+        setCompletedLevels((prevList) =>
+          prevList.includes(doneLevel) ? prevList : [...prevList, doneLevel]
+        );
+        return nextLevel;
+      });
+
+      if (rewardCoins > 0) addCoins(rewardCoins);
+      if (rewardCups > 0) addLeagueCups(rewardCups);
+    },
+    [addCoins, addLeagueCups]
+  );
+
+  const addCompletedLevel = useCallback((lvl: number) => {
+    if (!Number.isFinite(lvl) || lvl < 1) return;
+    const done = Math.floor(lvl);
+    setCompletedLevels((prev) => (prev.includes(done) ? prev : [...prev, done]));
+  }, []);
+
+  // Can yenilenmesini zaman damgasına göre her saniye hesapla.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (lives >= MAX_LIVES) {
+      setNextLifeMs(0);
+      return;
+    }
+    const tick = () => {
+      const now = Date.now();
+      const cur = lives;
+      if (cur >= MAX_LIVES) {
+        setNextLifeMs(0);
+        return;
+      }
+      let ts = livesTsRef.current;
+      if (!ts) {
+        ts = now;
+        livesTsRef.current = now;
+        setLivesTs(now);
+      }
+      const elapsed = Math.max(0, now - ts);
+      const gained = Math.floor(elapsed / LIFE_REGEN_MS);
+      const remaining = LIFE_REGEN_MS - (elapsed % LIFE_REGEN_MS);
+      if (gained > 0) {
+        const nextLives = Math.min(MAX_LIVES, cur + gained);
+        const newTs = nextLives >= MAX_LIVES ? now : ts + gained * LIFE_REGEN_MS;
+        livesTsRef.current = newTs;
+        setLivesTs(newTs);
+        setLives(nextLives);
+        setNextLifeMs(nextLives >= MAX_LIVES ? 0 : remaining);
+      } else {
+        setNextLifeMs(remaining);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [lives, hydrated]);
+
+  const loseLife = useCallback(() => {
+    const now = Date.now();
+    setLives((prev) => {
+      if (prev <= 0) return 0;
+      const next = prev - 1;
+      if (prev >= MAX_LIVES) {
+        // İlk kayıpta geri sayım başlar
+        livesTsRef.current = now;
+        setLivesTs(now);
+        setNextLifeMs(LIFE_REGEN_MS);
+      }
+      return next;
+    });
+  }, []);
+
+  const gainLife = useCallback(() => {
+    const now = Date.now();
+    setLives((prev) => {
+      const next = Math.min(MAX_LIVES, prev + 1);
+      if (next >= MAX_LIVES) {
+        livesTsRef.current = now;
+        setLivesTs(now);
+        setNextLifeMs(0);
+      }
+      return next;
+    });
+  }, []);
+
+  const refillLives = useCallback((n: number = MAX_LIVES) => {
+    const now = Date.now();
+    const next = Math.max(0, Math.min(MAX_LIVES, Math.floor(Number(n) || MAX_LIVES)));
+    setLives(next);
+    livesTsRef.current = now;
+    setLivesTs(now);
+    setNextLifeMs(next >= MAX_LIVES ? 0 : LIFE_REGEN_MS);
+  }, []);
+
+  const setThemeId = useCallback((id: string) => {
+    setThemeIdState(id);
+  }, []);
+
+  const buyTheme = useCallback(
+    (id: string, cost: number) => {
+      // Obsidyen yalnızca 7. gün giriş ödülüyle açılır, mağazadan satın alınamaz.
+      if (id === 'obsidian' && !obsidianUnlocked && !ownedThemes.includes('obsidian')) return false;
+      if (ownedThemes.includes(id)) {
+        setThemeIdState(id);
+        return true;
+      }
+      if (!spendCoins(cost)) return false;
+      setOwnedThemes((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setThemeIdState(id);
+      return true;
+    },
+    [obsidianUnlocked, ownedThemes, spendCoins]
+  );
+
+  const setObsidianUnlocked = useCallback((v: boolean) => {
+    setObsidianUnlockedState(v);
+    if (v) {
+      setOwnedThemes((prev) => (prev.includes('obsidian') ? prev : [...prev, 'obsidian']));
+    }
+  }, []);
+
+  const setRemoveAds = useCallback((v: boolean) => {
+    setRemoveAdsState(v);
+  }, []);
+
+  const setSoundEnabled = useCallback((v: boolean) => {
+    const next = v !== false;
+    setSoundEnabledState(next);
+    applySoundEnabled(next);
+  }, []);
+
+  const markDailyHardDone = useCallback(() => {
+    setDailyHardDone(true);
+  }, []);
+
+  const markPowerupUsed = useCallback((_key: string) => {}, []);
+  const markUndoUsed = useCallback((_key: string) => {}, []);
+  const completeNoUndoLevel = useCallback((_lvl: number) => {}, []);
+
+  const setLang = useCallback((v: Lang) => {
+    setLangState(v === 'en' ? 'en' : 'tr');
+  }, []);
+
+  const claimQuest = useCallback(
+    (questId: string | number, rewardCoins = 15) => {
+      const raw = typeof questId === 'number' ? questId + 1 : Number(String(questId).replace(/\D/g, ''));
+      const idx = raw >= 1 && raw <= 3 ? raw - 1 : -1;
+      if (idx < 0) return;
+      const claimedKey = `c${idx + 1}` as 'c1' | 'c2' | 'c3';
+      setQuests((prev) => {
+        const cur = prev ?? DEFAULT_QUESTS;
+        if (cur[claimedKey]) return cur;
+        return { ...cur, [claimedKey]: true };
+      });
+      addCoins(rewardCoins);
+    },
+    [addCoins]
+  );
+
+  const bumpLoginStreak = useCallback((): number => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const { streak, last } = loginRef.current;
+    // Aynı gün veya cihaz saati geri alınmışsa yeni claim yok.
+    if (last && today <= last) return 0;
+
+    const yesterdayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+    const prev = Math.max(1, Math.min(7, streak || 1));
+    const nextDay = last === yesterday ? (prev >= 7 ? 1 : prev + 1) : 1;
+    loginRef.current = { streak: nextDay, last: today };
+    setLoginStreak(nextDay);
+    setLoginLast(today);
+    return nextDay;
+  }, []);
+
+  const resetProgress = useCallback(() => {
+    coinsRef.current = 0;
+    setCoinsState(0);
+    setLevelState(1);
+    setCompletedLevels([]);
+    setLives(MAX_LIVES);
+    livesTsRef.current = Date.now();
+    setLivesTs(livesTsRef.current);
+    setNextLifeMs(0);
+    setThemeIdState('night');
+    setOwnedThemes(['night']);
+    setObsidianUnlockedState(false);
+    setRemoveAdsState(false);
+    setSoundEnabledState(true);
+    applySoundEnabled(true);
+    setLeague(DEFAULT_LEAGUE);
+    setDailyHardDone(false);
+    loginRef.current = { streak: 0, last: '' };
+    setLoginStreak(0);
+    setLoginLast('');
+    setQuests(DEFAULT_QUESTS);
+    void store.resetSave();
+  }, []);
+
+  const value = useMemo<GameContextValue>(
+    () => ({
+      coins,
+      level,
+      completedLevels,
+      lives,
+      nextLifeMs,
+      themeId,
+      ownedThemes,
+      obsidianUnlocked,
+      removeAds,
+      soundEnabled,
+      league,
+      dailyHardDone,
+      loginStreak,
+      loginLast,
+      lang,
+      quests,
+      setLang,
+      setCoins,
+      addCoins,
+      spendCoins,
+      setLevel,
+      markLevelComplete,
+      addCompletedLevel,
+      loseLife,
+      gainLife,
+      refillLives,
+      setThemeId,
+      buyTheme,
+      setObsidianUnlocked,
+      setRemoveAds,
+      setSoundEnabled,
+      addLeagueCups,
+      markDailyHardDone,
+      markPowerupUsed,
+      markUndoUsed,
+      completeNoUndoLevel,
+      claimQuest,
+      bumpLoginStreak,
+      resetProgress,
+    }),
+    [
+      coins,
+      level,
+      completedLevels,
+      lives,
+      nextLifeMs,
+      themeId,
+      ownedThemes,
+      obsidianUnlocked,
+      removeAds,
+      soundEnabled,
+      league,
+      dailyHardDone,
+      loginStreak,
+      loginLast,
+      lang,
+      quests,
+      setLang,
+      setCoins,
+      addCoins,
+      spendCoins,
+      setLevel,
+      markLevelComplete,
+      addCompletedLevel,
+      loseLife,
+      gainLife,
+      refillLives,
+      setThemeId,
+      buyTheme,
+      setObsidianUnlocked,
+      setRemoveAds,
+      setSoundEnabled,
+      addLeagueCups,
+      markDailyHardDone,
+      markPowerupUsed,
+      markUndoUsed,
+      completeNoUndoLevel,
+      claimQuest,
+      bumpLoginStreak,
+      resetProgress,
+    ]
+  );
+
+  // Disk okuması bitmeden arayüzü açma: ilk render'da hiçbir aksiyon alınamaz,
+  // böylece "varsayılan 0 altın" diske geri yazılamaz.
+  if (!hydrated) return null;
+
+  return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;
+}
+
+export function useGame(): GameContextValue {
+  const ctx = useContext(GameCtx);
+  if (!ctx) {
+    throw new Error('useGame must be used within GameProvider');
+  }
+  return ctx;
+}
+
+export default GameCtx;

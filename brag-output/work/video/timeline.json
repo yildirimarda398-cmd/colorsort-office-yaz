@@ -1,0 +1,2209 @@
+{
+  "boards": {
+    "normal": [
+      [
+        3,
+        3,
+        3,
+        4
+      ],
+      [
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        2,
+        2,
+        2,
+        0
+      ],
+      [
+        1,
+        4,
+        4,
+        4
+      ],
+      []
+    ],
+    "hard": [
+      [
+        5,
+        1,
+        4,
+        4
+      ],
+      [
+        2,
+        7,
+        5,
+        5
+      ],
+      [
+        3,
+        2,
+        3,
+        3
+      ],
+      [
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        4
+      ],
+      [
+        1,
+        3,
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        5
+      ],
+      [],
+      []
+    ]
+  },
+  "variants": {
+    "landscape": {
+      "variant": "landscape",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "duration": 20,
+      "bpm": 120,
+      "layout": "landscape",
+      "scenes": {
+        "splash": [
+          0,
+          2
+        ],
+        "reveal": [
+          2,
+          5.5
+        ],
+        "hard": [
+          5.5,
+          9.5
+        ],
+        "solve": [
+          9.5,
+          14.5
+        ],
+        "win": [
+          14.5,
+          17.5
+        ],
+        "outro": [
+          17.5,
+          20
+        ]
+      },
+      "phone": {
+        "cx": 1410,
+        "top": 90,
+        "w": 430,
+        "h": 900,
+        "scale": 1,
+        "inAt": 2,
+        "inDur": 0.5,
+        "zoom": [
+          9.5,
+          9.95,
+          1,
+          1.04
+        ],
+        "zoomOut": [
+          14.23,
+          14.7
+        ]
+      },
+      "text": {
+        "splash": {
+          "iconIn": 0.05,
+          "titleIn": 0.28,
+          "subIn": 0.46,
+          "out": [
+            1.7,
+            2
+          ]
+        },
+        "reveal": {
+          "kicker": [
+            2.05,
+            5.25
+          ],
+          "h1": [
+            2.08,
+            5.28
+          ],
+          "sub1": [
+            2.38,
+            5.26
+          ],
+          "sub2": [
+            2.5,
+            5.24
+          ],
+          "chip": [
+            2.65,
+            5.22
+          ]
+        },
+        "hard": {
+          "kicker": [
+            5.58,
+            9.25
+          ],
+          "h1": [
+            5.62,
+            9.28
+          ],
+          "line2": [
+            6,
+            9.26
+          ],
+          "line3": [
+            6.6,
+            9.24
+          ],
+          "card1": [
+            7.05,
+            9.2
+          ],
+          "card2": [
+            7.35,
+            9.18
+          ]
+        },
+        "solve": {
+          "kicker": [
+            9.58,
+            14.25
+          ],
+          "h1a": [
+            9.62,
+            14.28
+          ],
+          "h1b": [
+            9.74,
+            14.26
+          ],
+          "sub": [
+            10.1,
+            14.24
+          ],
+          "counter": [
+            9.8,
+            14.2
+          ]
+        },
+        "win": {
+          "kicker": [
+            14.6,
+            17.3
+          ],
+          "h1": [
+            14.7,
+            17.35
+          ],
+          "line2": [
+            15.25,
+            17.32
+          ],
+          "line3": [
+            15.95,
+            17.3
+          ]
+        },
+        "outro": {
+          "iconIn": 17.55,
+          "titleIn": 17.68,
+          "subIn": 17.8,
+          "taglineIn": 17.92,
+          "themesIn": 18.05,
+          "fadeOut": [
+            19.6,
+            20
+          ]
+        }
+      },
+      "normal": {
+        "t0": 2.5,
+        "steps": 0.5,
+        "td": 0.06,
+        "arr": 0.25,
+        "moves": [
+          {
+            "k": 0,
+            "from": 0,
+            "to": 5,
+            "colorIdx": 4,
+            "units": 1,
+            "tTap": 2.5,
+            "tPour": 2.56,
+            "tArrive": 2.75,
+            "before": {
+              "src": [
+                3,
+                3,
+                3,
+                4
+              ],
+              "dst": []
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 1,
+            "from": 4,
+            "to": 5,
+            "colorIdx": 4,
+            "units": 3,
+            "tTap": 3,
+            "tPour": 3.06,
+            "tArrive": 3.25,
+            "before": {
+              "src": [
+                1,
+                4,
+                4,
+                4
+              ],
+              "dst": [
+                4
+              ]
+            },
+            "completes": true,
+            "completedTube": 5,
+            "tubeColor": 4,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 2,
+            "from": 1,
+            "to": 4,
+            "colorIdx": 1,
+            "units": 1,
+            "tTap": 3.5,
+            "tPour": 3.56,
+            "tArrive": 3.75,
+            "before": {
+              "src": [
+                1,
+                0,
+                0,
+                1
+              ],
+              "dst": [
+                1
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 3,
+            "from": 2,
+            "to": 0,
+            "colorIdx": 3,
+            "units": 1,
+            "tTap": 4,
+            "tPour": 4.06,
+            "tArrive": 4.25,
+            "before": {
+              "src": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "dst": [
+                3,
+                3,
+                3
+              ]
+            },
+            "completes": true,
+            "completedTube": 0,
+            "tubeColor": 3,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 4,
+            "from": 3,
+            "to": 1,
+            "colorIdx": 0,
+            "units": 1,
+            "tTap": 4.5,
+            "tPour": 4.56,
+            "tArrive": 4.75,
+            "before": {
+              "src": [
+                2,
+                2,
+                2,
+                0
+              ],
+              "dst": [
+                1,
+                0,
+                0
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 5,
+            "from": 2,
+            "to": 3,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 5,
+            "tPour": 5.06,
+            "tArrive": 5.25,
+            "before": {
+              "src": [
+                0,
+                1,
+                2
+              ],
+              "dst": [
+                2,
+                2,
+                2
+              ]
+            },
+            "completes": true,
+            "completedTube": 3,
+            "tubeColor": 2,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              true,
+              false,
+              true
+            ]
+          }
+        ]
+      },
+      "hard": {
+        "press": 6,
+        "roll": [
+          6,
+          6.5
+        ],
+        "badge": 6.2,
+        "boardOut": [
+          5.98,
+          6.22
+        ],
+        "deal": [
+          6.22,
+          6.28,
+          6.34,
+          6.4,
+          6.46,
+          6.52,
+          6.58,
+          6.64,
+          7
+        ],
+        "extraTube": 7,
+        "moves": [
+          {
+            "k": 0,
+            "from": 0,
+            "to": 7,
+            "colorIdx": 4,
+            "units": 2,
+            "tTap": 7.875,
+            "tPour": 7.935,
+            "tArrive": 8.125,
+            "before": {
+              "src": [
+                5,
+                1,
+                4,
+                4
+              ],
+              "dst": []
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 1,
+            "from": 4,
+            "to": 7,
+            "colorIdx": 4,
+            "units": 1,
+            "tTap": 8.25,
+            "tPour": 8.31,
+            "tArrive": 8.5,
+            "before": {
+              "src": [
+                0,
+                2,
+                0,
+                4
+              ],
+              "dst": [
+                4,
+                4
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 2,
+            "from": 3,
+            "to": 4,
+            "colorIdx": 0,
+            "units": 1,
+            "tTap": 8.625,
+            "tPour": 8.685,
+            "tArrive": 8.875,
+            "before": {
+              "src": [
+                0,
+                1,
+                1,
+                0
+              ],
+              "dst": [
+                0,
+                2,
+                0
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 3,
+            "from": 0,
+            "to": 3,
+            "colorIdx": 1,
+            "units": 1,
+            "tTap": 9,
+            "tPour": 9.06,
+            "tArrive": 9.25,
+            "before": {
+              "src": [
+                5,
+                1
+              ],
+              "dst": [
+                0,
+                1,
+                1
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 4,
+            "from": 1,
+            "to": 0,
+            "colorIdx": 5,
+            "units": 2,
+            "tTap": 9.375,
+            "tPour": 9.435,
+            "tArrive": 9.625,
+            "before": {
+              "src": [
+                2,
+                7,
+                5,
+                5
+              ],
+              "dst": [
+                5
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 5,
+            "from": 5,
+            "to": 7,
+            "colorIdx": 4,
+            "units": 1,
+            "tTap": 9.75,
+            "tPour": 9.81,
+            "tArrive": 10,
+            "before": {
+              "src": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "dst": [
+                4,
+                4,
+                4
+              ]
+            },
+            "completes": true,
+            "completedTube": 7,
+            "tubeColor": 4,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 6,
+            "from": 6,
+            "to": 0,
+            "colorIdx": 5,
+            "units": 1,
+            "tTap": 10.125,
+            "tPour": 10.185,
+            "tArrive": 10.375,
+            "before": {
+              "src": [
+                7,
+                7,
+                7,
+                5
+              ],
+              "dst": [
+                5,
+                5,
+                5
+              ]
+            },
+            "completes": true,
+            "completedTube": 0,
+            "tubeColor": 5,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 7,
+            "from": 1,
+            "to": 6,
+            "colorIdx": 7,
+            "units": 1,
+            "tTap": 10.5,
+            "tPour": 10.56,
+            "tArrive": 10.75,
+            "before": {
+              "src": [
+                2,
+                7
+              ],
+              "dst": [
+                7,
+                7,
+                7
+              ]
+            },
+            "completes": true,
+            "completedTube": 6,
+            "tubeColor": 7,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 8,
+            "from": 5,
+            "to": 1,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 10.875,
+            "tPour": 10.935,
+            "tArrive": 11.125,
+            "before": {
+              "src": [
+                1,
+                3,
+                2
+              ],
+              "dst": [
+                2
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 9,
+            "from": 2,
+            "to": 5,
+            "colorIdx": 3,
+            "units": 2,
+            "tTap": 11.25,
+            "tPour": 11.31,
+            "tArrive": 11.5,
+            "before": {
+              "src": [
+                3,
+                2,
+                3,
+                3
+              ],
+              "dst": [
+                1,
+                3
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 10,
+            "from": 2,
+            "to": 1,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 11.625,
+            "tPour": 11.685,
+            "tArrive": 11.875,
+            "before": {
+              "src": [
+                3,
+                2
+              ],
+              "dst": [
+                2,
+                2
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 11,
+            "from": 5,
+            "to": 2,
+            "colorIdx": 3,
+            "units": 3,
+            "tTap": 12,
+            "tPour": 12.06,
+            "tArrive": 12.25,
+            "before": {
+              "src": [
+                1,
+                3,
+                3,
+                3
+              ],
+              "dst": [
+                3
+              ]
+            },
+            "completes": true,
+            "completedTube": 2,
+            "tubeColor": 3,
+            "lockedAtStart": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 12,
+            "from": 3,
+            "to": 5,
+            "colorIdx": 1,
+            "units": 3,
+            "tTap": 12.375,
+            "tPour": 12.435,
+            "tArrive": 12.625,
+            "before": {
+              "src": [
+                0,
+                1,
+                1,
+                1
+              ],
+              "dst": [
+                1
+              ]
+            },
+            "completes": true,
+            "completedTube": 5,
+            "tubeColor": 1,
+            "lockedAtStart": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 13,
+            "from": 4,
+            "to": 3,
+            "colorIdx": 0,
+            "units": 2,
+            "tTap": 12.75,
+            "tPour": 12.81,
+            "tArrive": 13,
+            "before": {
+              "src": [
+                0,
+                2,
+                0,
+                0
+              ],
+              "dst": [
+                0
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 14,
+            "from": 4,
+            "to": 1,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 13.125,
+            "tPour": 13.185,
+            "tArrive": 13.375,
+            "before": {
+              "src": [
+                0,
+                2
+              ],
+              "dst": [
+                2,
+                2,
+                2
+              ]
+            },
+            "completes": true,
+            "completedTube": 1,
+            "tubeColor": 2,
+            "lockedAtStart": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 15,
+            "from": 3,
+            "to": 4,
+            "colorIdx": 0,
+            "units": 3,
+            "tTap": 13.5,
+            "tPour": 13.56,
+            "tArrive": 13.75,
+            "before": {
+              "src": [
+                0,
+                0,
+                0
+              ],
+              "dst": [
+                0
+              ]
+            },
+            "completes": true,
+            "completedTube": 4,
+            "tubeColor": 0,
+            "lockedAtStart": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true,
+              true,
+              true,
+              false
+            ]
+          }
+        ]
+      },
+      "win": {
+        "t": 13.75,
+        "modal": 14.23,
+        "coinsFrom": 120,
+        "coinsTo": 143,
+        "coins": 23,
+        "pointBase": 28,
+        "pointBonus": 5,
+        "pointTotal": 33,
+        "countDur": 0.85
+      },
+      "outro": {},
+      "music": {
+        "bars": [
+          {
+            "t": 0,
+            "chord": "Am",
+            "kick": false,
+            "hats": 0,
+            "clap": false,
+            "bass": false,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 2,
+            "chord": "Am",
+            "kick": true,
+            "hats": 8,
+            "clap": false,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 4,
+            "chord": "F",
+            "kick": true,
+            "hats": 8,
+            "clap": false,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 6,
+            "chord": "C",
+            "kick": true,
+            "hats": 8,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 8,
+            "chord": "G",
+            "kick": true,
+            "hats": 16,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 10,
+            "chord": "Am",
+            "kick": true,
+            "hats": 16,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": true,
+            "pad": true
+          },
+          {
+            "t": 12,
+            "chord": "F",
+            "kick": true,
+            "hats": 16,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": true,
+            "pad": true
+          },
+          {
+            "t": 14,
+            "chord": "G",
+            "kick": true,
+            "hats": 16,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": true,
+            "pad": true
+          },
+          {
+            "t": 16,
+            "chord": "F",
+            "kick": false,
+            "hats": 0,
+            "clap": false,
+            "bass": false,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 18,
+            "chord": "Am",
+            "kick": false,
+            "hats": 0,
+            "clap": false,
+            "bass": false,
+            "arp": true,
+            "lead": false,
+            "pad": true,
+            "final": true
+          }
+        ]
+      }
+    },
+    "vertical": {
+      "variant": "vertical",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "duration": 15,
+      "bpm": 120,
+      "layout": "vertical",
+      "scenes": {
+        "splash": [
+          0,
+          1.5
+        ],
+        "reveal": [
+          1.5,
+          4.5
+        ],
+        "hard": [
+          4.5,
+          7.5
+        ],
+        "solve": [
+          7.5,
+          10
+        ],
+        "win": [
+          10,
+          12.5
+        ],
+        "outro": [
+          12.5,
+          15
+        ]
+      },
+      "phone": {
+        "cx": 540,
+        "top": 505,
+        "w": 430,
+        "h": 880,
+        "scale": 1.04,
+        "inAt": 1.5,
+        "inDur": 0.4,
+        "zoom": [
+          7.5,
+          7.9,
+          1,
+          1.04
+        ],
+        "zoomOut": [
+          10.43,
+          10.85
+        ]
+      },
+      "text": {
+        "splash": {
+          "iconIn": 0.03,
+          "titleIn": 0.16,
+          "subIn": 0.3,
+          "out": [
+            1.25,
+            1.5
+          ]
+        },
+        "reveal": {
+          "kicker": [
+            1.58,
+            4.3
+          ],
+          "h1": [
+            1.6,
+            4.32
+          ],
+          "sub1": [
+            1.85,
+            4.3
+          ],
+          "sub2": [
+            1.95,
+            4.28
+          ],
+          "chip": [
+            2,
+            4.28
+          ]
+        },
+        "hard": {
+          "kicker": [
+            4.58,
+            7.3
+          ],
+          "h1": [
+            4.62,
+            7.33
+          ],
+          "line2": [
+            5,
+            7.3
+          ],
+          "line3": [
+            5.45,
+            7.28
+          ],
+          "card1": null,
+          "card2": null
+        },
+        "solve": {
+          "kicker": [
+            7.58,
+            10.1
+          ],
+          "h1a": [
+            7.62,
+            10.12
+          ],
+          "h1b": [
+            7.72,
+            10.1
+          ],
+          "sub": null,
+          "counter": [
+            7.8,
+            10.05
+          ]
+        },
+        "win": {
+          "kicker": [
+            10.2,
+            12.35
+          ],
+          "h1": [
+            10.3,
+            12.4
+          ],
+          "line2": [
+            10.75,
+            12.38
+          ],
+          "line3": [
+            11.05,
+            12.36
+          ]
+        },
+        "outro": {
+          "iconIn": 12.55,
+          "titleIn": 12.66,
+          "subIn": 12.78,
+          "taglineIn": 12.9,
+          "themesIn": 13.02,
+          "fadeOut": [
+            14.6,
+            15
+          ]
+        }
+      },
+      "normal": {
+        "t0": 2,
+        "steps": 0.375,
+        "td": 0.05,
+        "arr": 0.25,
+        "moves": [
+          {
+            "k": 0,
+            "from": 0,
+            "to": 5,
+            "colorIdx": 4,
+            "units": 1,
+            "tTap": 2,
+            "tPour": 2.05,
+            "tArrive": 2.25,
+            "before": {
+              "src": [
+                3,
+                3,
+                3,
+                4
+              ],
+              "dst": []
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 1,
+            "from": 4,
+            "to": 5,
+            "colorIdx": 4,
+            "units": 3,
+            "tTap": 2.375,
+            "tPour": 2.425,
+            "tArrive": 2.625,
+            "before": {
+              "src": [
+                1,
+                4,
+                4,
+                4
+              ],
+              "dst": [
+                4
+              ]
+            },
+            "completes": true,
+            "completedTube": 5,
+            "tubeColor": 4,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 2,
+            "from": 1,
+            "to": 4,
+            "colorIdx": 1,
+            "units": 1,
+            "tTap": 2.75,
+            "tPour": 2.8,
+            "tArrive": 3,
+            "before": {
+              "src": [
+                1,
+                0,
+                0,
+                1
+              ],
+              "dst": [
+                1
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 3,
+            "from": 2,
+            "to": 0,
+            "colorIdx": 3,
+            "units": 1,
+            "tTap": 3.125,
+            "tPour": 3.175,
+            "tArrive": 3.375,
+            "before": {
+              "src": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "dst": [
+                3,
+                3,
+                3
+              ]
+            },
+            "completes": true,
+            "completedTube": 0,
+            "tubeColor": 3,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 4,
+            "from": 3,
+            "to": 1,
+            "colorIdx": 0,
+            "units": 1,
+            "tTap": 3.5,
+            "tPour": 3.55,
+            "tArrive": 3.75,
+            "before": {
+              "src": [
+                2,
+                2,
+                2,
+                0
+              ],
+              "dst": [
+                1,
+                0,
+                0
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "k": 5,
+            "from": 2,
+            "to": 3,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 3.875,
+            "tPour": 3.925,
+            "tArrive": 4.125,
+            "before": {
+              "src": [
+                0,
+                1,
+                2
+              ],
+              "dst": [
+                2,
+                2,
+                2
+              ]
+            },
+            "completes": true,
+            "completedTube": 3,
+            "tubeColor": 2,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              true,
+              false,
+              true
+            ]
+          }
+        ]
+      },
+      "hard": {
+        "press": 5,
+        "roll": [
+          5,
+          5.4
+        ],
+        "badge": 5.15,
+        "boardOut": [
+          4.98,
+          5.14
+        ],
+        "deal": [
+          5.15,
+          5.205,
+          5.26,
+          5.315,
+          5.37,
+          5.425,
+          5.48,
+          5.535,
+          5.75
+        ],
+        "extraTube": 5.75,
+        "moves": [
+          {
+            "k": 0,
+            "from": 0,
+            "to": 7,
+            "colorIdx": 4,
+            "units": 2,
+            "tTap": 6,
+            "tPour": 6.04,
+            "tArrive": 6.2,
+            "before": {
+              "src": [
+                5,
+                1,
+                4,
+                4
+              ],
+              "dst": []
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 1,
+            "from": 4,
+            "to": 7,
+            "colorIdx": 4,
+            "units": 1,
+            "tTap": 6.25,
+            "tPour": 6.29,
+            "tArrive": 6.45,
+            "before": {
+              "src": [
+                0,
+                2,
+                0,
+                4
+              ],
+              "dst": [
+                4,
+                4
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 2,
+            "from": 3,
+            "to": 4,
+            "colorIdx": 0,
+            "units": 1,
+            "tTap": 6.5,
+            "tPour": 6.54,
+            "tArrive": 6.7,
+            "before": {
+              "src": [
+                0,
+                1,
+                1,
+                0
+              ],
+              "dst": [
+                0,
+                2,
+                0
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 3,
+            "from": 0,
+            "to": 3,
+            "colorIdx": 1,
+            "units": 1,
+            "tTap": 6.75,
+            "tPour": 6.79,
+            "tArrive": 6.95,
+            "before": {
+              "src": [
+                5,
+                1
+              ],
+              "dst": [
+                0,
+                1,
+                1
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 4,
+            "from": 1,
+            "to": 0,
+            "colorIdx": 5,
+            "units": 2,
+            "tTap": 7,
+            "tPour": 7.04,
+            "tArrive": 7.2,
+            "before": {
+              "src": [
+                2,
+                7,
+                5,
+                5
+              ],
+              "dst": [
+                5
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "k": 5,
+            "from": 5,
+            "to": 7,
+            "colorIdx": 4,
+            "units": 1,
+            "tTap": 7.25,
+            "tPour": 7.29,
+            "tArrive": 7.45,
+            "before": {
+              "src": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "dst": [
+                4,
+                4,
+                4
+              ]
+            },
+            "completes": true,
+            "completedTube": 7,
+            "tubeColor": 4,
+            "lockedAtStart": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 6,
+            "from": 6,
+            "to": 0,
+            "colorIdx": 5,
+            "units": 1,
+            "tTap": 7.5,
+            "tPour": 7.54,
+            "tArrive": 7.7,
+            "before": {
+              "src": [
+                7,
+                7,
+                7,
+                5
+              ],
+              "dst": [
+                5,
+                5,
+                5
+              ]
+            },
+            "completes": true,
+            "completedTube": 0,
+            "tubeColor": 5,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 7,
+            "from": 1,
+            "to": 6,
+            "colorIdx": 7,
+            "units": 1,
+            "tTap": 7.75,
+            "tPour": 7.79,
+            "tArrive": 7.95,
+            "before": {
+              "src": [
+                2,
+                7
+              ],
+              "dst": [
+                7,
+                7,
+                7
+              ]
+            },
+            "completes": true,
+            "completedTube": 6,
+            "tubeColor": 7,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 8,
+            "from": 5,
+            "to": 1,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 8,
+            "tPour": 8.04,
+            "tArrive": 8.2,
+            "before": {
+              "src": [
+                1,
+                3,
+                2
+              ],
+              "dst": [
+                2
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 9,
+            "from": 2,
+            "to": 5,
+            "colorIdx": 3,
+            "units": 2,
+            "tTap": 8.25,
+            "tPour": 8.29,
+            "tArrive": 8.45,
+            "before": {
+              "src": [
+                3,
+                2,
+                3,
+                3
+              ],
+              "dst": [
+                1,
+                3
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 10,
+            "from": 2,
+            "to": 1,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 8.5,
+            "tPour": 8.54,
+            "tArrive": 8.7,
+            "before": {
+              "src": [
+                3,
+                2
+              ],
+              "dst": [
+                2,
+                2
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 11,
+            "from": 5,
+            "to": 2,
+            "colorIdx": 3,
+            "units": 3,
+            "tTap": 8.75,
+            "tPour": 8.79,
+            "tArrive": 8.95,
+            "before": {
+              "src": [
+                1,
+                3,
+                3,
+                3
+              ],
+              "dst": [
+                3
+              ]
+            },
+            "completes": true,
+            "completedTube": 2,
+            "tubeColor": 3,
+            "lockedAtStart": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 12,
+            "from": 3,
+            "to": 5,
+            "colorIdx": 1,
+            "units": 3,
+            "tTap": 9,
+            "tPour": 9.04,
+            "tArrive": 9.2,
+            "before": {
+              "src": [
+                0,
+                1,
+                1,
+                1
+              ],
+              "dst": [
+                1
+              ]
+            },
+            "completes": true,
+            "completedTube": 5,
+            "tubeColor": 1,
+            "lockedAtStart": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 13,
+            "from": 4,
+            "to": 3,
+            "colorIdx": 0,
+            "units": 2,
+            "tTap": 9.25,
+            "tPour": 9.29,
+            "tArrive": 9.45,
+            "before": {
+              "src": [
+                0,
+                2,
+                0,
+                0
+              ],
+              "dst": [
+                0
+              ]
+            },
+            "completes": false,
+            "completedTube": null,
+            "tubeColor": null,
+            "lockedAtStart": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 14,
+            "from": 4,
+            "to": 1,
+            "colorIdx": 2,
+            "units": 1,
+            "tTap": 9.5,
+            "tPour": 9.54,
+            "tArrive": 9.7,
+            "before": {
+              "src": [
+                0,
+                2
+              ],
+              "dst": [
+                2,
+                2,
+                2
+              ]
+            },
+            "completes": true,
+            "completedTube": 1,
+            "tubeColor": 2,
+            "lockedAtStart": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "k": 15,
+            "from": 3,
+            "to": 4,
+            "colorIdx": 0,
+            "units": 3,
+            "tTap": 9.75,
+            "tPour": 9.79,
+            "tArrive": 9.95,
+            "before": {
+              "src": [
+                0,
+                0,
+                0
+              ],
+              "dst": [
+                0
+              ]
+            },
+            "completes": true,
+            "completedTube": 4,
+            "tubeColor": 0,
+            "lockedAtStart": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true,
+              true,
+              true,
+              false
+            ]
+          }
+        ]
+      },
+      "win": {
+        "t": 9.95,
+        "modal": 10.43,
+        "coinsFrom": 120,
+        "coinsTo": 143,
+        "coins": 23,
+        "pointBase": 28,
+        "pointBonus": 5,
+        "pointTotal": 33,
+        "countDur": 0.85
+      },
+      "outro": {},
+      "music": {
+        "bars": [
+          {
+            "t": 0,
+            "chord": "Am",
+            "kick": false,
+            "hats": 0,
+            "clap": false,
+            "bass": false,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 2,
+            "chord": "Am",
+            "kick": true,
+            "hats": 8,
+            "clap": false,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 4,
+            "chord": "F",
+            "kick": true,
+            "hats": 8,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 6,
+            "chord": "C",
+            "kick": true,
+            "hats": 16,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 8,
+            "chord": "G",
+            "kick": true,
+            "hats": 16,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": true,
+            "pad": true
+          },
+          {
+            "t": 10,
+            "chord": "F",
+            "kick": true,
+            "hats": 8,
+            "clap": true,
+            "bass": true,
+            "arp": true,
+            "lead": false,
+            "pad": true
+          },
+          {
+            "t": 12,
+            "chord": "Am",
+            "kick": false,
+            "hats": 0,
+            "clap": false,
+            "bass": false,
+            "arp": true,
+            "lead": false,
+            "pad": true,
+            "final": true
+          }
+        ]
+      }
+    }
+  }
+}

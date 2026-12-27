@@ -1,0 +1,1024 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  Dimensions,
+  Modal,
+  Animated,
+  Platform,
+  ActivityIndicator,
+} from 'react-native';
+import { Undo2, Shuffle, Plus, Heart, Coins, Zap, Trophy, RotateCcw, Map as MapIcon } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Tube from './Tube';
+import BottomSheet from './BottomSheet';
+import AdOverlay from './AdOverlay';
+import RewardsSheet from './sheets/RewardsSheet';
+import QuestsSheet from './sheets/QuestsSheet';
+import LeagueSheet from './sheets/LeagueSheet';
+import ShopSheet from './sheets/ShopSheet';
+import LevelMap from './LevelMap';
+import WinCelebration from './WinCelebration';
+import { useGame } from '../game/GameContext';
+import { t } from '../game/i18n';
+import { getTheme } from '../game/themes';
+import {
+  generateLevel,
+  isWin,
+  canPour,
+  pour,
+  isComplete,
+  shuffleTubes,
+} from '../game/levelGenerator';
+import {
+  showRewardedAd,
+  ENABLE_IAP_AND_ADS,
+  getRewardedStatus,
+  subscribeRewardedAd,
+  type AdResult,
+} from '../game/adService';
+import { playSound } from '../game/soundService';
+
+type SheetId = 'rewards' | 'quests' | 'league' | 'shop' | 'levels' | null;
+
+// Reklam bayrağı/SDK kapalıyken "Devam Et · +1 Tüp" için kısa bekleme süresi.
+const AD_FALLBACK_WAIT_MS = 900;
+const waitMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+let Haptics: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  Haptics = require('expo-haptics');
+} catch {
+  Haptics = null;
+}
+
+const triggerHaptic = (type: 'light' | 'medium' | 'success' | 'error') => {
+  if (!Haptics || Platform.OS === 'web') return;
+  try {
+    if (type === 'light') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } else if (type === 'medium') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    } else if (type === 'success') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else if (type === 'error') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
+  } catch {
+    // sessizce geç
+  }
+};
+
+function isUniform(tube: number[]): boolean {
+  return tube.length > 0 && tube.every((c) => c === tube[0]);
+}
+
+function hasAnyValidMove(
+  tubes: number[][],
+  lastMove?: { from: number; to: number } | null
+): boolean {
+  for (let i = 0; i < tubes.length; i++) {
+    const src = tubes[i];
+    if (src.length === 0 || isComplete(src)) continue;
+    for (let j = 0; j < tubes.length; j++) {
+      if (i === j || isComplete(tubes[j])) continue;
+      const dst = tubes[j];
+      if (!canPour(src, dst)) continue;
+
+      // Son hamlenin geri alınması (A→B, B→A) ilerleme sayılmaz.
+      if (lastMove && lastMove.from === j && lastMove.to === i) continue;
+
+      // Tek renkli bir tüpü boş tüpe tamamen taşımak sadece yer değiştirmedir.
+      if (dst.length === 0 && isUniform(src)) continue;
+
+      return true;
+    }
+  }
+  return false;
+}
+
+export default function GameScreen() {
+  const g = useGame();
+  const { lang, level, coins, lives, nextLifeMs } = g;
+  const theme = useMemo(() => getTheme(g.themeId), [g.themeId]);
+
+  const [tubes, setTubes] = useState<number[][]>(() => generateLevel(1));
+  const [selected, setSelected] = useState<number | null>(null);
+  const [extraTubes, setExtraTubes] = useState(0);
+  const [history, setHistory] = useState<{ tubes: number[][]; extra: number }[]>([]);
+  const [usedUndo, setUsedUndo] = useState(false);
+  const [sheet, setSheet] = useState<SheetId>(null);
+  const [adRemaining, setAdRemaining] = useState<number | null>(null);
+  const [winOpen, setWinOpen] = useState(false);
+  const [livesOpen, setLivesOpen] = useState(false);
+  const [stuckOpen, setStuckOpen] = useState(false);
+  // "Devam Et · +1 Tüp" butonu: reklam izlenirken/beklenirken kilit (çift tıklama önlenir).
+  const [continueBusy, setContinueBusy] = useState(false);
+  const continueBusyRef = useRef(false);
+  // "Devam Et" reklam oturumu: modal kapatılınca/yeniden başlatılınca artar.
+  const adSessionRef = useRef(0);
+  // "gameover_continue_tube" ödüllü reklamının anlık durumu: buton metni buna göre değişir.
+  const continueAdStatus = useSyncExternalStore(subscribeRewardedAd, () =>
+    getRewardedStatus('continue_tube')
+  );
+  const [rewardCoins, setRewardCoins] = useState(0);
+  const [pointBase, setPointBase] = useState(0);
+  const [pointBonus, setPointBonus] = useState(0);
+  const [pointTotal, setPointTotal] = useState(0);
+  const [doubled, setDoubled] = useState(false);
+  const [noUndoBonus, setNoUndoBonus] = useState(false);
+  const [pourKey, setPourKey] = useState(0);
+  const [toast, setToast] = useState('');
+  const [hardMode, setHardMode] = useState(false);
+  const [levelOutcome, setLevelOutcome] = useState<'playing' | 'lost' | 'won'>('playing');
+  const hasLostCurrentLevel = levelOutcome === 'lost';
+  const livesDeductedForLossRef = useRef(false);
+  const lastMoveRef = useRef<{ from: number; to: number } | null>(null);
+  const loseLifeRef = useRef(g.loseLife);
+  loseLifeRef.current = g.loseLife;
+
+  const deductLifeForLossOnce = useCallback(() => {
+    if (livesDeductedForLossRef.current) return;
+    livesDeductedForLossRef.current = true;
+    loseLifeRef.current();
+  }, []);
+  const pourAnim = useRef(new Animated.Value(0)).current;
+  const boardScale = useRef(new Animated.Value(1)).current;
+
+  const resetCurrentLevel = useCallback((markLost = false) => {
+    // Bekleyen kayıp/hamle kilidi ve seçim her durumda temizlenir.
+    adSessionRef.current += 1;
+    setStuckOpen(false);
+    setSelected(null);
+    if (hardMode) {
+      const next = generateLevel(Math.max(12, level + 10));
+      setTubes([...next, []]);
+      setExtraTubes(1);
+    } else {
+      setTubes(generateLevel(level));
+      setExtraTubes(0);
+    }
+    setSelected(null);
+    setHistory([]);
+    setUsedUndo(false);
+    setWinOpen(false);
+    setDoubled(false);
+    lastMoveRef.current = null;
+    if (markLost) {
+      deductLifeForLossOnce();
+      setLevelOutcome('lost');
+    } else {
+      setLevelOutcome('playing');
+    }
+    // Yeni deneme başladığında sonraki kayıp için sayaç sıfırlanır.
+    livesDeductedForLossRef.current = false;
+  }, [level, hardMode]);
+
+  useEffect(() => {
+    resetCurrentLevel();
+  }, [resetCurrentLevel]);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 1600);
+  }, []);
+
+  const startAd = useCallback(
+    async (onReward: () => void, placement: 'double_gold' | 'continue_tube' = 'double_gold') => {
+      if (!ENABLE_IAP_AND_ADS) return;
+      if (g.removeAds) {
+        onReward();
+        return;
+      }
+      let res: AdResult | undefined;
+      try {
+        res = await showRewardedAd(placement, (ms) => setAdRemaining(ms));
+      } catch (err) {
+        // showRewardedAd normalde fırlatmaz; beklenmedik hata yine de loglanır ve fallback uygulanır.
+        console.warn('[ads] startAd beklenmedik hata:', err);
+        res = { rewarded: false, fallback: true, reason: 'error' };
+      } finally {
+        setAdRemaining(null);
+      }
+      if (res?.rewarded) {
+        onReward();
+        return;
+      }
+      if (res?.reason === 'closed_early') {
+        // Kullanıcı ödülü almadan kapattı: ödül verilmez, kısa bilgi gösterilir.
+        showToast(t(lang, 'adClosedEarly'));
+        return;
+      }
+      // Reklam hazır değil / yüklenemedi: butonu kilitlemek yerine ödülü doğrudan ver
+      // ve kısa bir bilgilendirme göster. Sonraki reklam arka planda yüklenir.
+      onReward();
+      showToast(t(lang, 'adFallbackReward'));
+    },
+    [g.removeAds, lang, showToast]
+  );
+
+  const pulseBoard = () => {
+    Animated.sequence([
+      Animated.timing(boardScale, { toValue: 1.018, duration: 90, useNativeDriver: true }),
+      Animated.spring(boardScale, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }),
+    ]).start();
+  };
+
+  const onTubePress = (idx: number) => {
+    if (winOpen || stuckOpen || adRemaining != null) return;
+    if (!tubes[idx]) return;
+    if (isComplete(tubes[idx])) return;
+
+    if (selected == null) {
+      if (tubes[idx].length > 0) {
+        setSelected(idx);
+        triggerHaptic('light');
+        playSound('tap');
+      }
+      return;
+    }
+    if (selected === idx) {
+      setSelected(null);
+      triggerHaptic('light');
+      playSound('tap');
+      return;
+    }
+    if (canPour(tubes[selected], tubes[idx])) {
+      const before = [...tubes.map((tt) => [...tt])];
+      const beforeExtra = extraTubes;
+      const next = tubes.map((tt) => [...tt]);
+      const res = pour(next[selected], next[idx]);
+      next[selected] = res.from;
+      next[idx] = res.to;
+
+      setHistory((h) => [...h, { tubes: before, extra: beforeExtra }]);
+      setTubes(next);
+      setPourKey((k) => k + 1);
+      lastMoveRef.current = { from: selected, to: idx };
+      setSelected(null);
+      // Geçerli hamle: tek ses — kısa, yumuşak sıvı dökme efekti.
+      playSound('pour');
+
+      if (isComplete(next[idx])) {
+        triggerHaptic('success');
+        pulseBoard();
+      } else {
+        triggerHaptic('medium');
+      }
+
+      Animated.sequence([
+        Animated.timing(pourAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
+        Animated.timing(pourAnim, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]).start();
+
+      if (isWin(next)) {
+        triggerHaptic('success');
+        setTimeout(() => finishLevel(), 480);
+      } else if (!hasAnyValidMove(next, lastMoveRef.current)) {
+        triggerHaptic('error');
+        playSound('lose');
+        deductLifeForLossOnce();
+        setLevelOutcome('lost');
+        setTimeout(() => setStuckOpen(true), 320);
+      }
+    } else if (tubes[idx].length > 0) {
+      setSelected(idx);
+      triggerHaptic('light');
+      playSound('tap');
+    } else {
+      // Geçersiz hamle (hedef tüp dolu/uyumsuz veya boş tüpe tek renkli tüp): ses + titreşim.
+      setSelected(null);
+      triggerHaptic('error');
+      playSound('invalid');
+    }
+  };
+
+  const finishLevel = () => {
+    playSound('win');
+    livesDeductedForLossRef.current = false;
+    setLevelOutcome('won');
+    const firstClear = !g.completedLevels.includes(level);
+    const basePts = hardMode ? 28 : 12;
+    const bonusPts = firstClear && !usedUndo ? 5 : 0;
+    const earned = firstClear ? basePts + bonusPts : 0;
+
+    const base = hardMode ? 20 : 6 + Math.min(4, Math.floor(level / 10));
+    const bonus = !usedUndo ? 3 : 0;
+    setRewardCoins(base + bonus);
+    setNoUndoBonus(bonus > 0);
+    setPointBase(firstClear ? basePts : 0);
+    setPointBonus(bonusPts);
+    setPointTotal(earned);
+    setWinOpen(true);
+    g.addCoins(base + bonus);
+    g.addLeagueCups(earned);
+    if (firstClear) g.addCompletedLevel(level);
+    if (!usedUndo) g.completeNoUndoLevel(level);
+    if (hardMode) {
+      g.markDailyHardDone();
+    }
+  };
+
+  const undo = () => {
+    if (history.length === 0) return;
+    const last = history[history.length - 1];
+    setTubes(last.tubes);
+    setExtraTubes(last.extra);
+    setHistory((h) => h.slice(0, -1));
+    setSelected(null);
+    // Modal kapanıyor: bekleyen reklam ödülü varsa iptal edilir.
+    adSessionRef.current += 1;
+    setStuckOpen(false);
+    lastMoveRef.current = null;
+    livesDeductedForLossRef.current = false;
+    setLevelOutcome('playing');
+    setUsedUndo(true);
+    g.markUndoUsed('undo');
+    triggerHaptic('light');
+    playSound('undo');
+  };
+
+  const doShuffle = () => {
+    setTubes((cur) => shuffleTubes(cur));
+    setSelected(null);
+    setStuckOpen(false);
+    lastMoveRef.current = null;
+    triggerHaptic('medium');
+    playSound('tap');
+    pulseBoard();
+  };
+
+  const buyJoker = (cost: number, action: () => void, key = 'joker') => {
+    if (g.spendCoins(cost)) {
+      action();
+      g.markPowerupUsed(key);
+    } else if (ENABLE_IAP_AND_ADS) {
+      startAd(() => {
+        action();
+        g.markPowerupUsed(key);
+        showToast(t(lang, 'adReward'));
+      });
+    } else {
+      showToast(t(lang, 'notEnoughCoins'));
+      triggerHaptic('error');
+    }
+  };
+
+  const onUndo = () => buyJoker(25, undo, 'undo');
+  const onShuffle = () => buyJoker(30, doShuffle, 'shuffle');
+  // Ödülle/altınla verilen +1 tüp: tek yerde tanımlı ki reklamla devam butonu
+  // tekrar reklam istemesin veya altın düşmesin.
+  const grantAddTube = () => {
+    setExtraTubes((n) => n + 1);
+    setTubes((cur) => [...cur.map((tt) => [...tt]), []]);
+    setStuckOpen(false);
+    triggerHaptic('success');
+    playSound('tap');
+    pulseBoard();
+  };
+  const onAddTube = () => buyJoker(20, grantAddTube, 'addTube');
+
+  // Kaybettin modalındaki "Devam Et · +1 Tüp": her zaman önce reklam akışını tetikler.
+  // Reklam açıksa gerçek rewarded ad gösterilir (hazır değilse startAd güvenli fallback'i
+  // ödülü yine verir); kapalıysa kısa bekleme durumundan sonra ödül verilir.
+  // continueBusyRef çift tıklamayı senkron olarak engeller.
+  const onContinueWithTube = async () => {
+    if (continueBusyRef.current) return;
+    continueBusyRef.current = true;
+    setContinueBusy(true);
+    // Oturum numarası: kullanıcı reklam beklerken Kapat / Yeniden Başlat / Geri Al derse
+    // numara artar ve geç dönen ödül yeni tahtaya uygulanmaz (hayalet +1 tüp olmaz).
+    const session = adSessionRef.current;
+    const reward = () => {
+      if (adSessionRef.current !== session) return;
+      livesDeductedForLossRef.current = false;
+      setLevelOutcome('playing');
+      grantAddTube();
+    };
+    try {
+      if (ENABLE_IAP_AND_ADS && !g.removeAds) {
+        // startAd: "gameover_continue_tube" placement'ı için rewarded ad hazırsa gösterir +
+        // tamamlanınca ödül; yüklenemezse fallback ödülü verir.
+        await startAd(reward, 'continue_tube');
+      } else {
+        // Reklam SDK'sı/bayrağı kapalı (veya reklamlar kaldırılmış): kısa bekleme + güvenli ödül.
+        await waitMs(AD_FALLBACK_WAIT_MS);
+        reward();
+        if (adSessionRef.current === session) showToast(t(lang, 'adReward'));
+      }
+    } finally {
+      continueBusyRef.current = false;
+      setContinueBusy(false);
+    }
+  };
+
+  // Kaybettin modalı akışları: ikisi de overlay kilidini (stuckOpen) bırakır ve her zaman
+  // kullanılabilir (reklam beklerken kilitlenmez). Oturum artırılır → geç gelen reklam ödülü iptal.
+  const onCloseStuck = () => {
+    adSessionRef.current += 1;
+    setStuckOpen(false);
+    setSelected(null);
+  };
+  const onRestartStuck = () => {
+    adSessionRef.current += 1;
+    resetCurrentLevel(true);
+  };
+
+  const onEnterHardMode = () => {
+    if (hardMode) return;
+    setHardMode(true);
+    const next = generateLevel(Math.max(12, level + 10));
+    setTubes([...next, []]);
+    setExtraTubes(1);
+    setSelected(null);
+    setHistory([]);
+    setUsedUndo(false);
+    setStuckOpen(false);
+    setWinOpen(false);
+    triggerHaptic('medium');
+    playSound('tap');
+    pulseBoard();
+  };
+
+  const onWatchLifeAd = () => {
+    startAd(() => {
+      g.gainLife();
+      setLivesOpen(false);
+      showToast(t(lang, 'adReward'));
+    });
+  };
+
+  const onCoinFillLives = () => {
+    if (g.spendCoins(40)) {
+      g.refillLives(5);
+      setLivesOpen(false);
+      triggerHaptic('success');
+    } else {
+      showToast(t(lang, 'notEnoughCoins'));
+      triggerHaptic('error');
+    }
+  };
+
+  const onDoubleReward = () => {
+    startAd(() => {
+      // placement varsayılanı: double_gold
+      g.addCoins(rewardCoins);
+      setDoubled(true);
+      showToast(t(lang, 'adReward'));
+      triggerHaptic('success');
+    });
+  };
+
+  const startHardLevel = () => {
+    if (g.dailyHardDone) return;
+    if (lives <= 0) {
+      setLivesOpen(true);
+      return;
+    }
+    setSheet(null);
+    g.loseLife();
+    setHardMode(true);
+  };
+
+  const onNextLevel = () => {
+    setWinOpen(false);
+    if (lives < 5) g.gainLife();
+    if (hardMode) {
+      setHardMode(false);
+    } else {
+      g.markLevelComplete(level, 0, 0);
+    }
+    triggerHaptic('light');
+    playSound('tap');
+  };
+
+  const onSelectLevel = (lvl: number) => {
+    if (!Number.isFinite(lvl) || lvl < 1) return;
+    const target = Math.floor(lvl);
+    if (hardMode) setHardMode(false);
+    g.setLevel(target);
+    setSheet(null);
+    triggerHaptic('light');
+    playSound('tap');
+  };
+
+  const tabs: { id: Exclude<SheetId, null>; label: string; icon: React.ReactNode }[] = [
+    { id: 'levels', label: t(lang, 'levels'), icon: <MapIcon size={20} color="#94A3B8" /> },
+    { id: 'rewards', label: t(lang, 'rewards'), icon: <Zap size={20} color="#94A3B8" /> },
+    { id: 'quests', label: t(lang, 'quests'), icon: <Undo2 size={20} color="#94A3B8" /> },
+    { id: 'league', label: t(lang, 'league'), icon: <Trophy size={20} color="#94A3B8" /> },
+    { id: 'shop', label: t(lang, 'shop'), icon: <Coins size={20} color="#94A3B8" /> },
+  ];
+
+  const W = Dimensions.get('window').width;
+  const cols = Math.min(5, Math.max(1, tubes.length));
+  const tubeW = Math.min(52, (W - 44) / cols - 12);
+  const tubeH = tubeW * 2.65;
+
+  // "Devam Et · +1 Tüp" butonu: ödüllü reklam yüklendiyse "Reklam İzle (+1 Tüp)",
+  // yükleniyorsa disabled "Reklam Yükleniyor...", reklam yoksa/hata verdiyse ücretsiz fallback.
+  const continueMode: 'free' | 'watch' | 'loading' =
+    !ENABLE_IAP_AND_ADS ||
+    g.removeAds ||
+    continueAdStatus === 'error' ||
+    continueAdStatus === 'disabled'
+      ? 'free'
+      : continueAdStatus === 'loaded'
+      ? 'watch'
+      : 'loading';
+  const continueDisabled = continueBusy || continueMode === 'loading';
+  const continueLabel = continueBusy
+    ? t(lang, 'adPlaying')
+    : continueMode === 'watch'
+    ? t(lang, 'continueWithAdTube')
+    : continueMode === 'loading'
+    ? t(lang, 'adLoading')
+    : t(lang, 'continueTubeFree');
+  // Açıklama metni, butonun durumuyla aynı şeyi anlatır:
+  //   watch → reklamla +1 tüp, loading → reklam hazırlanıyor, free → seçeneklerden birini seç.
+  const continueSubtitle = continueBusy && continueMode !== 'free'
+    ? t(lang, 'adPlaying')
+    : continueMode === 'watch'
+    ? t(lang, 'noMovesSubAd')
+    : continueMode === 'loading'
+    ? t(lang, 'noMovesSubAdLoading')
+    : t(lang, 'noMovesSub');
+
+  const safeNextMs = Number.isFinite(nextLifeMs) ? Math.max(0, nextLifeMs) : 0;
+  const mins = Math.floor(safeNextMs / 60000);
+  const secs = Math.floor((safeNextMs % 60000) / 1000);
+
+  useEffect(() => {
+    if (lives === 0) setLivesOpen(true);
+  }, [lives]);
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
+      {/* Üst Bar */}
+      <View style={styles.topBar}>
+        <View style={styles.topLeft}>
+          <Text style={styles.levelText}>
+            {t(lang, 'level')} {level}
+          </Text>
+          {hardMode && <Text style={styles.hardBadge}>HARD</Text>}
+        </View>
+        <Pressable
+          style={[styles.livesWrap, { backgroundColor: theme.panel, borderColor: theme.border }]}
+          onPress={() => setLivesOpen(true)}
+        >
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Heart
+              key={i}
+              size={14}
+              color={i < lives ? '#FACC15' : theme.border}
+              fill={i < lives ? '#FACC15' : 'transparent'}
+            />
+          ))}
+        </Pressable>
+        <View style={styles.topRight}>
+          <View style={[styles.coinWrap, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+            <Coins size={14} color="#FACC15" />
+            <Text style={styles.coinText}>{coins}</Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              resetCurrentLevel(true);
+              triggerHaptic('light');
+              playSound('tap');
+            }}
+            style={[styles.resetIconBtn, { backgroundColor: theme.panel, borderColor: theme.border }]}
+          >
+            <RotateCcw size={14} color="#F8FAFC" />
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              g.setLang(lang === 'tr' ? 'en' : 'tr');
+              triggerHaptic('light');
+              playSound('tap');
+            }}
+            style={styles.langBtn}
+          >
+            <Text style={[styles.langText, lang === 'tr' && styles.langActive]}>TR</Text>
+            <Text style={styles.langSep}>|</Text>
+            <Text style={[styles.langText, lang === 'en' && styles.langActive]}>EN</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Oyun Tahtası */}
+      <Animated.View style={[styles.board, { transform: [{ scale: boardScale }] }]}>
+        {Array.from({ length: Math.ceil(tubes.length / cols) }).map((_, row) => (
+          <View key={row} style={styles.row}>
+            {tubes.slice(row * cols, (row + 1) * cols).map((tube, i) => {
+              const gi = row * cols + i;
+              return (
+                <Tube
+                  key={gi}
+                  index={gi}
+                  tube={tube}
+                  selected={selected === gi}
+                  locked={isComplete(tube)}
+                  theme={theme}
+                  width={tubeW}
+                  height={tubeH}
+                  onPress={onTubePress}
+                  pourKey={pourKey}
+                />
+              );
+            })}
+          </View>
+        ))}
+      </Animated.View>
+
+      {/* Joker Bar */}
+      <View style={styles.jokerBar}>
+        <JokerBtn
+          label={t(lang, 'undo')}
+          cost={10}
+          panel={theme.panel}
+          border={theme.border}
+          icon={<Undo2 size={12} color="#F8FAFC" />}
+          onPress={onUndo}
+        />
+        <JokerBtn
+          label={t(lang, 'shuffle')}
+          cost={12}
+          panel={theme.panel}
+          border={theme.border}
+          icon={<Shuffle size={12} color="#F8FAFC" />}
+          onPress={onShuffle}
+        />
+        <JokerBtn
+          label={t(lang, 'addTube')}
+          cost={20}
+          panel={theme.panel}
+          border={theme.border}
+          icon={<Plus size={12} color="#F8FAFC" />}
+          onPress={onAddTube}
+        />
+        <Pressable
+          disabled={hardMode}
+          onPress={onEnterHardMode}
+          style={({ pressed }) => [
+            styles.jokerBtn,
+            {
+              backgroundColor: theme.panel,
+              borderColor: theme.border,
+              opacity: hardMode ? 0.5 : 1,
+              transform: [{ scale: pressed ? 0.96 : 1 }],
+            },
+          ]}
+        >
+          <Zap size={12} color="#FACC15" />
+          <Text style={styles.jokerLabel} numberOfLines={1} ellipsizeMode="clip">
+            {t(lang, 'hardMode')}
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Alt Sekme Barı */}
+      <View style={[styles.tabBar, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+        {tabs.map((tb) =>
+          !sheet && !livesOpen && !stuckOpen && !winOpen ? (
+            <Pressable key={tb.id} style={styles.tabBtn} onPress={() => setSheet(tb.id)}>
+              {tb.icon}
+              <Text style={styles.tabLabel}>{tb.label}</Text>
+            </Pressable>
+          ) : null
+        )}
+      </View>
+
+      {toast ? (
+        <View style={[styles.toast, { backgroundColor: theme.panel, borderColor: '#FACC15' }]}>
+          <Text style={styles.toastText}>{toast}</Text>
+        </View>
+      ) : null}
+
+      {/* Alt Paneller */}
+      <BottomSheet visible={sheet === 'levels'} onClose={() => setSheet(null)} title={t(lang, 'levels')}>
+        <LevelMap onSelect={onSelectLevel} />
+      </BottomSheet>
+      <BottomSheet visible={sheet === 'rewards'} onClose={() => setSheet(null)} title={t(lang, 'dailyLogin')}>
+        <RewardsSheet onPlayHard={startHardLevel} />
+      </BottomSheet>
+      <BottomSheet visible={sheet === 'quests'} onClose={() => setSheet(null)} title={t(lang, 'dailyQuests')}>
+        <QuestsSheet />
+      </BottomSheet>
+      <BottomSheet visible={sheet === 'league'} onClose={() => setSheet(null)} title={t(lang, 'weeklyLeague')}>
+        <LeagueSheet visible={sheet === 'league'} />
+      </BottomSheet>
+      <BottomSheet visible={sheet === 'shop'} onClose={() => setSheet(null)} title={t(lang, 'shop')}>
+        <ShopSheet />
+      </BottomSheet>
+
+      {/* Kaybettin / Hamle Kalmadı Modalı */}
+      <Modal visible={stuckOpen} transparent animationType="fade" onRequestClose={onCloseStuck}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+            <Text style={styles.modalTitle}>
+              {lang === 'tr'
+                ? hasLostCurrentLevel
+                  ? 'Kaybettin!'
+                  : 'Hamle Kalmadı!'
+                : hasLostCurrentLevel
+                ? 'You Lost!'
+                : 'No Moves Left!'}
+            </Text>
+            <Text style={styles.modalSub}>{continueSubtitle}</Text>
+            {/* Birincil: reklam hazırsa "Reklam İzle (+1 Tüp)", yükleniyorsa disabled
+                "Reklam Yükleniyor...", reklam yoksa/hata verdiyse ücretsiz devam.
+                Reklam hazır değilken startAd güvenli fallback ödülünü yine de verir. */}
+            <Pressable
+              style={[
+                styles.goldBtn,
+                styles.goldBtnRow,
+                continueDisabled && { opacity: 0.6 },
+              ]}
+              onPress={onContinueWithTube}
+              disabled={continueDisabled}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: continueDisabled, busy: continueBusy }}
+            >
+              {continueMode === 'loading' && !continueBusy && (
+                <ActivityIndicator size="small" color="#0B1020" />
+              )}
+              <Text style={styles.goldBtnText}>{continueLabel}</Text>
+            </Pressable>
+            {/* İkincil butonlar her zaman kullanılabilir (reklam beklerken kilitlenmez). */}
+            {history.length > 0 && (
+              <Pressable style={[styles.ghostBtn, { borderColor: '#FACC15' }]} onPress={undo}>
+                <Text style={[styles.ghostBtnText, { color: '#FACC15' }]}>
+                  {t(lang, 'undo')}
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              style={[styles.ghostBtn, { borderColor: theme.border }]}
+              onPress={onRestartStuck}
+              accessibilityRole="button"
+            >
+              <Text style={styles.ghostBtnText}>{t(lang, 'restartLevelFree')}</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.ghostBtn, { borderColor: theme.border }]}
+              onPress={onCloseStuck}
+              accessibilityRole="button"
+            >
+              <Text style={styles.ghostBtnText}>{t(lang, 'close')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Canlar Modalı */}
+      <Modal visible={livesOpen} transparent animationType="fade" onRequestClose={() => setLivesOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+            <Text style={styles.modalTitle}>{t(lang, 'lives')}</Text>
+            <Text style={styles.modalSub}>
+              {lives >= 5
+                ? t(lang, 'fullLives')
+                : lives <= 0
+                ? `${t(lang, 'outOfLives')} ${t(lang, 'nextLifeIn')}: ${mins}:${String(secs).padStart(2, '0')}`
+                : `${t(lang, 'nextLifeIn')}: ${mins}:${String(secs).padStart(2, '0')}`}
+            </Text>
+            {lives < 5 && (
+              <>
+                {ENABLE_IAP_AND_ADS && (
+                  <Pressable style={styles.goldBtn} onPress={onWatchLifeAd}>
+                    <Text style={styles.goldBtnText}>{t(lang, 'watchAd')} +1</Text>
+                  </Pressable>
+                )}
+                <Pressable style={[styles.ghostBtn, { borderColor: theme.border }]} onPress={onCoinFillLives}>
+                  <Text style={styles.ghostBtnText}>{t(lang, 'refillWithCoins')} (40)</Text>
+                </Pressable>
+              </>
+            )}
+            <Pressable style={[styles.ghostBtn, { borderColor: theme.border }]} onPress={() => setLivesOpen(false)}>
+              <Text style={styles.ghostBtnText}>{t(lang, 'close')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Bölüm Tamamlandı Modalı: kutlama efektleri + kart tek bileşende (WinCelebration).
+          Modal kendi başına üst katman olduğu için dışarıda ayrı konfeti katmanı gerekmez. */}
+      <WinCelebration
+        visible={winOpen}
+        coins={rewardCoins}
+        pointBase={pointBase}
+        pointBonus={pointBonus}
+        pointTotal={pointTotal}
+        noUndoBonus={noUndoBonus}
+        doubled={doubled}
+        showDouble={ENABLE_IAP_AND_ADS}
+        onDouble={onDoubleReward}
+        onNext={onNextLevel}
+        onRequestClose={onNextLevel}
+        title={t(lang, 'levelComplete')}
+        nextLabel={t(lang, 'nextLevel')}
+        doubleLabel={t(lang, 'doubleWithAd')}
+        noUndoLabel={t(lang, 'noUndoUsed')}
+        pointsLabel={t(lang, 'points')}
+        replayNote={lang === 'tr' ? 'Tekrar oynama: 0 puan' : 'Replay: 0 points'}
+        panelColor={theme.panel}
+        borderColor={theme.border}
+      />
+
+      <AdOverlay remainingMs={adRemaining} />
+    </SafeAreaView>
+  );
+}
+
+function JokerBtn({
+  label,
+  cost,
+  icon,
+  panel,
+  border,
+  onPress,
+}: {
+  label: string;
+  cost: number;
+  icon: React.ReactNode;
+  panel: string;
+  border: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.jokerBtn,
+        {
+          backgroundColor: panel,
+          borderColor: border,
+          transform: [{ scale: pressed ? 0.94 : 1 }],
+        },
+      ]}
+    >
+      {icon}
+      <Text style={styles.jokerLabel} numberOfLines={1} ellipsizeMode="clip">
+        {label}
+      </Text>
+      <View style={styles.costBadge}>
+        <Text style={styles.costText} numberOfLines={1}>{cost}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  topLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  levelText: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
+  hardBadge: {
+    backgroundColor: '#EF4444',
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  livesWrap: {
+    flexDirection: 'row',
+    gap: 3,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  topRight: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 },
+  coinWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 16,
+  },
+  coinText: { color: '#F8FAFC', fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  resetIconBtn: {
+    borderWidth: 1,
+    padding: 6,
+    borderRadius: 12,
+  },
+  langBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  langText: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  langActive: { color: '#FACC15' },
+  langSep: { color: '#475569', fontSize: 11 },
+  board: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
+  row: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 16 },
+  jokerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  jokerBtn: {
+    flex: 1,
+    minWidth: 0,
+    height: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    borderWidth: 1,
+    paddingHorizontal: 2,
+    paddingVertical: 0,
+    borderRadius: 14,
+  },
+  jokerLabel: {
+    color: '#F8FAFC',
+    fontSize: 11,
+    fontWeight: '600',
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    textAlign: 'center',
+  },
+  costBadge: {
+    backgroundColor: '#FACC15',
+    borderRadius: 5,
+    paddingHorizontal: 2,
+    paddingVertical: 1,
+    flexShrink: 0,
+    minWidth: 14,
+    alignItems: 'center',
+  },
+  costText: { color: '#0B1020', fontSize: 8, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  tabBar: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    paddingVertical: 8,
+  },
+  tabBtn: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 },
+  tabLabel: { color: '#94A3B8', fontSize: 10, fontWeight: '600' },
+  toast: {
+    position: 'absolute',
+    bottom: 108,
+    alignSelf: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  toastText: { color: '#F8FAFC', fontSize: 12, fontWeight: '600' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 320,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 22,
+    gap: 12,
+    alignItems: 'center',
+  },
+  modalTitle: { color: '#F8FAFC', fontSize: 19, fontWeight: '800' },
+  pointBox: { alignItems: 'center', gap: 2, marginVertical: 2 },
+  pointLine: { color: '#94A3B8', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  pointTotal: { color: '#FACC15', fontSize: 20, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
+  pointNote: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
+  modalSub: { color: '#94A3B8', fontSize: 13, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rewardText: { color: '#FACC15', fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  bonusTag: { color: '#22C55E', fontSize: 12, fontWeight: '700' },
+  goldBtn: {
+    backgroundColor: '#FACC15',
+    width: '100%',
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  goldBtnRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  goldBtnText: { color: '#0B1020', fontWeight: '800', fontSize: 14 },
+  ghostBtn: {
+    width: '100%',
+    paddingVertical: 11,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  ghostBtnText: { color: '#F8FAFC', fontWeight: '600', fontSize: 13 },
+});
