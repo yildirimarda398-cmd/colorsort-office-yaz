@@ -17,6 +17,8 @@ import {
   isSupabaseConfigured,
   fetchTopLeague,
   submitScore,
+  reportLeagueEntry,
+  renameLeaguePlayer,
 } from '../../game/leaderboardService';
 import {
   buildLeagueBoard,
@@ -26,6 +28,11 @@ import {
 } from '../../game/league';
 import { getProfile, saveProfile, type PlayerProfile } from '../../game/profile';
 import { validateDisplayName } from '../../game/nameFilter';
+import {
+  getBlockedPlayers,
+  blockPlayer,
+  clearBlockedPlayers,
+} from '../../game/blockedPlayers';
 
 interface Props {
   tier?: string;
@@ -62,6 +69,28 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
   // Her yenileme kendi AbortController'ını alır; yeni tıklama öncekini iptal eder.
   const abortRef = useRef<AbortController | null>(null);
   const reqSeqRef = useRef(0);
+  // UGC moderasyonu: yerel engellenen oyuncular, ad düzenleme ve kısa bildirim.
+  const [blocked, setBlocked] = useState<string[]>([]);
+  const [editingName, setEditingName] = useState(false);
+  const [notice, setNotice] = useState('');
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showNotice = useCallback((msg: string) => {
+    setNotice(msg);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(''), 2600);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getBlockedPlayers().then((ids) => {
+      if (active) setBlocked(ids);
+    });
+    return () => {
+      active = false;
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    };
+  }, []);
 
   const safeScore = Number.isFinite(Number(userCups))
     ? Number(userCups)
@@ -159,11 +188,11 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
         });
         setLoadError(true);
         setErrorCode(shortCode);
-        setEntries(buildLeagueBoard([], localRow, { lang, maxRows: 50 }));
+        setEntries(buildLeagueBoard([], localRow, { lang, maxRows: 50, blockedIds: blocked }));
       } else {
         setLoadError(false);
         setErrorCode(null);
-        setEntries(buildLeagueBoard(res.rows, localRow, { lang, maxRows: 50 }));
+        setEntries(buildLeagueBoard(res.rows, localRow, { lang, maxRows: 50, blockedIds: blocked }));
       }
     } catch (e) {
       if (!isCurrent()) return;
@@ -171,7 +200,7 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
       console.warn('Lig listesi yenilenemedi:', { status: 0, code: 'NETWORK', message });
       setLoadError(true);
       setErrorCode('NETWORK');
-      setEntries(buildLeagueBoard([], localRow, { lang, maxRows: 50 }));
+      setEntries(buildLeagueBoard([], localRow, { lang, maxRows: 50, blockedIds: blocked }));
     } finally {
       // İstek nasıl biterse bitsin (başarı, hata, abort, timeout) yükleme durumu kapanır.
       if (seq === reqSeqRef.current) {
@@ -179,7 +208,7 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
         if (abortRef.current === controller) abortRef.current = null;
       }
     }
-  }, [profile, safeScore, g.level, wk, localRow, lang]);
+  }, [profile, safeScore, g.level, wk, localRow, lang, blocked]);
 
   const handleRetry = useCallback(() => {
     // Buton hiçbir zaman disabled kalmaz: yükleme sürerken bile yeni istek başlatır.
@@ -230,8 +259,47 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
     }
     const saved = await saveProfile({ displayName: nameInput });
     setProfile(saved);
+    const wasEditing = editingName || Boolean(profile?.displayName);
     setNeedsName(false);
-  }, [nameInput, lang]);
+    setEditingName(false);
+    if (wasEditing) {
+      // Sunucudaki görünen adı hemen güncelle; başarısız olursa sonraki puanla yansır.
+      const ok = await renameLeaguePlayer(saved.userId, saved.displayName);
+      showNotice(ok ? t(lang, 'leagueNameUpdated') : t(lang, 'leagueRenameFailed'));
+    }
+  }, [nameInput, lang, editingName, profile, showNotice]);
+
+  const openNameEditor = useCallback(() => {
+    setNameError('');
+    setNameInput(profile?.displayName || '');
+    setEditingName(true);
+  }, [profile]);
+
+  const handleReport = useCallback(
+    async (item: LeagueBoardEntry) => {
+      if (!profile?.userId || item.isUser) return;
+      const ok = await reportLeagueEntry(profile.userId, item.playerId, wk);
+      showNotice(ok ? t(lang, 'leagueReported') : t(lang, 'leagueReportFailed'));
+    },
+    [profile, wk, lang, showNotice]
+  );
+
+  const handleBlock = useCallback(
+    async (item: LeagueBoardEntry) => {
+      if (item.isUser || !item.playerId) return;
+      const next = await blockPlayer(item.playerId);
+      setBlocked(next);
+      setEntries((prev) => prev.filter((e) => e.playerId !== item.playerId));
+      showNotice(t(lang, 'leagueBlocked'));
+    },
+    [lang, showNotice]
+  );
+
+  const handleUnblockAll = useCallback(async () => {
+    await clearBlockedPlayers();
+    setBlocked([]);
+    showNotice(t(lang, 'leagueUnblockedAll'));
+  }, [lang, showNotice]);
 
   const renderItem = useCallback(
     ({ item }: { item: LeagueBoardEntry }) => {
@@ -251,10 +319,32 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
           <Text style={styles.cups}>
             {item.weeklyScore} {t(lang, 'points')}
           </Text>
+          {!isMe ? (
+            <View style={styles.rowActions}>
+              <Pressable
+                onPress={() => void handleReport(item)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`${t(lang, 'leagueReport')} ${item.displayName}`}
+              >
+                <Text style={styles.rowActionText}>{t(lang, 'leagueReport')}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void handleBlock(item)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`${t(lang, 'leagueBlock')} ${item.displayName}`}
+              >
+                <Text style={[styles.rowActionText, { color: '#F87171' }]}>
+                  {t(lang, 'leagueBlock')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
       );
     },
-    [lang, theme.panel]
+    [lang, theme.panel, handleReport, handleBlock]
   );
 
   // ---- Yerel mod (bayrak kapalı / env yok): bot yok, dürüst "yakında" notu ----
@@ -316,18 +406,41 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
         <Text style={styles.myRank}>
           {t(lang, 'seasonRank')}: {myEntry ? `#${myEntry.rank}` : '-'}
         </Text>
-        <Pressable
-          onPress={scrollToMe}
-          disabled={myIndex < 0}
-          style={({ pressed }) => [
-            styles.goBtn,
-            myIndex < 0 && { opacity: 0.4 },
-            pressed && { transform: [{ scale: 0.96 }] },
-          ]}
-        >
-          <Text style={styles.goBtnText}>{lang === 'tr' ? 'Bana Git' : 'Go to Me'}</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          {profile?.displayName ? (
+            <Pressable
+              onPress={openNameEditor}
+              style={({ pressed }) => [styles.nameBtn, pressed && { opacity: 0.75 }]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.nameBtnText}>{t(lang, 'leagueChangeName')}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={scrollToMe}
+            disabled={myIndex < 0}
+            style={({ pressed }) => [
+              styles.goBtn,
+              myIndex < 0 && { opacity: 0.4 },
+              pressed && { transform: [{ scale: 0.96 }] },
+            ]}
+          >
+            <Text style={styles.goBtnText}>{lang === 'tr' ? 'Bana Git' : 'Go to Me'}</Text>
+          </Pressable>
+        </View>
       </View>
+      {blocked.length > 0 ? (
+        <Pressable
+          onPress={() => void handleUnblockAll()}
+          style={styles.unblockBtn}
+          accessibilityRole="button"
+        >
+          <Text style={styles.unblockText}>
+            {t(lang, 'leagueUnblockAll')} ({blocked.length})
+          </Text>
+        </Pressable>
+      ) : null}
+      {notice ? <Text style={styles.actionNotice}>{notice}</Text> : null}
       <FlatList
         ref={listRef}
         data={listData}
@@ -350,11 +463,23 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
         contentContainerStyle={styles.container}
       />
 
-      <Modal visible={needsName} transparent animationType="fade" onRequestClose={() => setNeedsName(false)}>
+      <Modal
+        visible={needsName || editingName}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setNeedsName(false);
+          setEditingName(false);
+        }}
+      >
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
             <Text style={styles.modalTitle}>
-              {lang === 'tr' ? 'Takma Adını Seç' : 'Choose Your Nickname'}
+              {needsName
+                ? lang === 'tr'
+                  ? 'Takma Adını Seç'
+                  : 'Choose Your Nickname'
+                : t(lang, 'leagueChangeName')}
             </Text>
             <Text style={styles.nameNotice}>{t(lang, 'leagueNameNotice')}</Text>
             <TextInput
@@ -397,6 +522,27 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   goBtnText: { color: '#0B1020', fontSize: 12, fontWeight: '800' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nameBtn: {
+    borderWidth: 1,
+    borderColor: '#475569',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  nameBtnText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+  rowActions: { flexDirection: 'row', gap: 8, flexShrink: 0 },
+  rowActionText: { color: '#94A3B8', fontSize: 10, fontWeight: '800' },
+  unblockBtn: { alignSelf: 'flex-end', paddingHorizontal: 8, paddingBottom: 6 },
+  unblockText: { color: '#38BDF8', fontSize: 11, fontWeight: '700' },
+  actionNotice: {
+    color: '#FACC15',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    paddingBottom: 6,
+    paddingHorizontal: 8,
+  },
   container: {
     width: '100%',
     maxWidth: 640,

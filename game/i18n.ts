@@ -177,6 +177,20 @@ export const STR: Dict = {
     tr: 'Takma adın, haftalık puanın ve seviyen herkese açık lig tablosunda gösterilir. Takma ad olarak gerçek adını kullanma.',
     en: 'Your nickname, weekly score and level are shown on the public league board. Do not use your real name as a nickname.',
   },
+  // UGC moderasyonu (rapor / engelle / ad değiştir)
+  leagueReport: { tr: 'Bildir', en: 'Report' },
+  leagueBlock: { tr: 'Engelle', en: 'Block' },
+  leagueReported: { tr: 'Takma ad bildirildi. Teşekkürler.', en: 'Nickname reported. Thank you.' },
+  leagueReportFailed: { tr: 'Bildirim gönderilemedi, tekrar dene.', en: 'Could not send report, try again.' },
+  leagueBlocked: { tr: 'Oyuncu engellendi.', en: 'Player blocked.' },
+  leagueUnblockAll: { tr: 'Engellenenleri kaldır', en: 'Unblock all' },
+  leagueUnblockedAll: { tr: 'Engellenen oyuncular kaldırıldı.', en: 'Blocked players cleared.' },
+  leagueChangeName: { tr: 'Adı Değiştir', en: 'Change Name' },
+  leagueNameUpdated: { tr: 'Takma ad güncellendi.', en: 'Nickname updated.' },
+  leagueRenameFailed: {
+    tr: 'Takma ad sunucuda güncellenemedi; sonraki puanla yansır.',
+    en: 'Nickname could not be updated on the server; it will apply with your next score.',
+  },
   // veri silme
   deleteMyData: { tr: 'Verilerimi Sil', en: 'Delete My Data' },
   deleteDataTitle: { tr: 'Verilerini sil?', en: 'Delete your data?' },

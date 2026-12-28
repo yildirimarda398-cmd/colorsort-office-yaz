@@ -306,6 +306,87 @@ export async function deleteLeaderboardProfile(userId: string): Promise<void> {
 }
 
 /**
+ * UGC moderasyonu: ligdeki bir oyuncunun takma adını bildirir (report_league_entry RPC).
+ * Sunucu, 3 farklı oyuncudan bağımsız bildirim gelince kaydı listede gizler.
+ */
+export async function reportLeagueEntry(
+  reporterId: string,
+  reportedId: string,
+  weekKeyArg: string,
+  opts?: LeagueRequestOptions
+): Promise<boolean> {
+  if (!ENABLE_LIVE_LEAGUE || !isSupabaseConfigured) return false;
+  if (!reporterId || !reportedId || reporterId === reportedId) return false;
+  const wk = (weekKeyArg || weekKey()).trim();
+  const scope = makeAbortScope(opts);
+  try {
+    const res = await supaRequest('/rest/v1/rpc/report_league_entry', {
+      method: 'POST',
+      signal: scope.signal,
+      body: JSON.stringify({
+        p_reporter_id: toLeaguePlayerId(reporterId),
+        p_reported_id: toLeaguePlayerId(reportedId),
+        p_week_key: wk,
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      console.warn('Takma ad bildirilemedi:', { status: res.status, body: body.slice(0, 200) });
+      return false;
+    }
+    return true;
+  } catch (e) {
+    if (!classifyAbort(e, scope.didTimeout, opts?.signal)) {
+      const message = e instanceof Error ? e.message : String(e);
+      console.warn('Takma ad bildirilemedi:', { status: 0, code: 'NETWORK', message });
+    }
+    return false;
+  } finally {
+    scope.cleanup();
+  }
+}
+
+/**
+ * Oyuncunun kendi görünen adını sunucuda hemen günceller (rename_league_player RPC).
+ * Kayıt sunucuda yoksa false döner; isim sonraki puan gönderiminde de güncellenir.
+ */
+export async function renameLeaguePlayer(
+  userId: string,
+  displayName: string,
+  opts?: LeagueRequestOptions
+): Promise<boolean> {
+  if (!ENABLE_LIVE_LEAGUE || !isSupabaseConfigured) return false;
+  const name = (displayName || '').trim();
+  if (!userId || !validateDisplayName(name).valid) return false;
+  const scope = makeAbortScope(opts);
+  try {
+    const res = await supaRequest('/rest/v1/rpc/rename_league_player', {
+      method: 'POST',
+      signal: scope.signal,
+      body: JSON.stringify({
+        p_player_id: toLeaguePlayerId(userId),
+        p_display_name: name,
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      console.warn('Takma ad sunucuda güncellenemedi:', { status: res.status, body: body.slice(0, 200) });
+      return false;
+    }
+    const updated = (await res.json().catch(() => false)) as unknown;
+    return updated === true;
+  } catch (e) {
+    if (!classifyAbort(e, scope.didTimeout, opts?.signal)) {
+      const message = e instanceof Error ? e.message : String(e);
+      console.warn('Takma ad sunucuda güncellenemedi:', { status: 0, code: 'NETWORK', message });
+    }
+    return false;
+  } finally {
+    scope.cleanup();
+  }
+}
+
+/**
  * Canlı ligdeki (league_entries) oyuncu satırını siler ("Verilerimi Sil").
  * Sunucudaki delete_league_entry RPC'sini çağırır; hata olsa bile yerel silme devam eder.
  */
@@ -497,6 +578,7 @@ export async function fetchTopLeague(
   try {
     const qs =
       `/rest/v1/league_entries?week_key=eq.${encodeURIComponent(wk)}` +
+      `&hidden=eq.false` +
       `&select=player_id,display_name,week_key,weekly_score,level,updated_at` +
       `&order=weekly_score.desc,updated_at.asc&limit=${safeLimit}`;
     const res = await supaRequest(qs, { method: 'GET', signal: scope.signal });

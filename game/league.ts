@@ -195,17 +195,24 @@ function cleanName(name: unknown, lang: 'tr' | 'en' = 'tr'): string {
 export function buildLeagueBoard(
   serverRows: ServerLeagueRow[],
   local: LocalLeagueRow | null,
-  options?: { maxRows?: number; lang?: 'tr' | 'en' }
+  options?: { maxRows?: number; lang?: 'tr' | 'en'; blockedIds?: string[] }
 ): LeagueBoardEntry[] {
   const maxRows = Math.max(1, Math.floor(options?.maxRows ?? 50));
   const lang = options?.lang ?? 'tr';
   const localId = local ? toLeaguePlayerId(local.playerId) : '';
+  const blocked = new Set(
+    (Array.isArray(options?.blockedIds) ? options?.blockedIds ?? [] : [])
+      .map((id) => String(id).trim().toLowerCase())
+      .filter(Boolean)
+  );
   const byId = new Map<string, LeagueBoardEntry>();
 
   for (const r of Array.isArray(serverRows) ? serverRows : []) {
     if (!r) continue;
     const pid = typeof r.playerId === 'string' ? r.playerId.trim().toLowerCase() : '';
     if (!UUID_RE.test(pid)) continue;
+    // Kullanıcının engellediği oyuncular listede gösterilmez (kendi satırı hariç).
+    if (blocked.has(pid) && pid !== localId) continue;
     const score = safeScore(r.weeklyScore);
     const existing = byId.get(pid);
     if (existing) {

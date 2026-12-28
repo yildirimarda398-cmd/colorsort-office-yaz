@@ -18,13 +18,17 @@ export function normalizeDisplayName(input: string): string {
   return input.trim().toLowerCase();
 }
 
-function fold(input: string): string {
+/** Türkçe karakterleri ve leet rakamlarını sadeleştirip ascii harflere indirger (tekrar sadeleştirmesi yok). */
+function foldLetters(input: string): string {
   let s = input.toLowerCase();
   s = s.replace(/[ıi̇şğüöçâîû]/g, (ch) => TR_MAP[ch] ?? ch);
   s = s.replace(/[0-9!@$]/g, (ch) => LEET_MAP[ch] ?? '');
-  // Tekrarlanan harfleri sadeleştir (ör. "siiiik" -> "sik")
-  s = s.replace(/(.)\1+/g, '$1');
   return s.replace(/[^a-z]/g, '');
+}
+
+function fold(input: string): string {
+  // Tekrarlanan harfleri sadeleştir (ör. "siiiik" -> "sik")
+  return foldLetters(input).replace(/(.)\1+/g, '$1');
 }
 
 // TR/EN küfür ve hakaret kökleri (küçük harf, ascii'ye indirgenmiş halde).
@@ -45,6 +49,21 @@ const BLOCKED = [
 
 const EXACT_BLOCKED = new Set(['oc', 'aq', 'amq', 'pic', 'mal', 'sex', 'kys', 'wtf']);
 
+/** Küfür köklerinin sadeleştirilmiş (ascii) ve tekilleştirilmiş listesi (sunucu SQL'iyle aynı). */
+export function blockedNameRoots(): string[] {
+  const set = new Set<string>();
+  for (const bad of BLOCKED) {
+    const norm = foldLetters(bad);
+    if (norm.length >= 3) set.add(norm);
+  }
+  return Array.from(set);
+}
+
+/** Tam kelime olarak yasaklı ifadelerin sadeleştirilmiş listesi. */
+export function exactBlockedNames(): string[] {
+  return Array.from(EXACT_BLOCKED);
+}
+
 export type NameValidationResult =
   | { valid: true }
   | { valid: false; reason: 'length' | 'charset' | 'blocked' };
@@ -62,7 +81,8 @@ export function validateDisplayName(raw: string): NameValidationResult {
   if (folded.length === 0) return { valid: true };
   if (EXACT_BLOCKED.has(folded)) return { valid: false, reason: 'blocked' };
   for (const bad of BLOCKED) {
-    const normBad = bad.replace(/[^a-z]/g, '');
+    // Kökler Türkçe karakter içerebilir; kök de aynı harf sadeleştirmesinden geçirilir.
+    const normBad = foldLetters(bad);
     if (normBad.length < 3) continue;
     if (folded.includes(normBad)) return { valid: false, reason: 'blocked' };
   }
