@@ -43,6 +43,7 @@ import {
   ENABLE_IAP_AND_ADS,
   getRewardedStatus,
   subscribeRewardedAd,
+  retryRewardedAd,
   type AdResult,
 } from '../game/adService';
 import { playSound } from '../game/soundService';
@@ -640,39 +641,56 @@ export default function GameScreen() {
   const tubeH = tubeW * 2.65;
 
   // "Devam Et · +1 Tüp" butonu:
-  //   free    → reklamları kaldırma satın alınmış: "Devam Et · +1 Tüp (Ücretsiz)"
-  //   watch   → reklam yüklendi: "Reklam İzle (+1 Tüp)"
-  //   loading → reklam yükleniyor: disabled "Reklam Yükleniyor..."
-  //   failed  → reklam yok/yüklenemedi: disabled "Reklam şu an yüklenemedi, lütfen tekrar dene."
+  //   free        → reklamları kaldırma satın alınmış: "Devam Et · +1 Tüp (Ücretsiz)"
+  //   watch       → reklam yüklendi: "Reklam İzle (+1 Tüp)"
+  //   loading     → reklam arka planda yükleniyor: disabled + spinner "Reklam Yükleniyor..."
+  //   retry       → reklam yüklenemedi/no-fill: etkin "Reklamı Yeniden Dene" (hemen yeniden yükler)
+  //   unavailable → reklamlar kapalı: reklam butonu gösterilmez; Yeniden Başlat / Kapat / Geri Al
   // Ücretsiz ödül/altın/devam yalnızca 'free' (removeAds sahibi) durumunda verilir.
-  const continueMode: 'free' | 'watch' | 'loading' | 'failed' = g.removeAds
+  const continueMode: 'free' | 'watch' | 'loading' | 'retry' | 'unavailable' = g.removeAds
     ? 'free'
-    : !ENABLE_IAP_AND_ADS || continueAdStatus === 'disabled' || continueAdStatus === 'error'
-    ? 'failed'
+    : !ENABLE_IAP_AND_ADS || continueAdStatus === 'disabled'
+    ? 'unavailable'
     : continueAdStatus === 'loaded'
     ? 'watch'
+    : continueAdStatus === 'error'
+    ? 'retry'
     : 'loading';
-  const continueDisabled = continueBusy || continueMode === 'loading' || continueMode === 'failed';
+  const continueDisabled =
+    continueBusy || continueMode === 'loading' || continueMode === 'unavailable';
   const continueLabel = continueBusy
     ? t(lang, 'adPlaying')
     : continueMode === 'watch'
     ? t(lang, 'continueWithAdTube')
     : continueMode === 'loading'
     ? t(lang, 'adLoading')
-    : continueMode === 'failed'
-    ? t(lang, 'adFallbackReward')
+    : continueMode === 'retry'
+    ? t(lang, 'adRetry')
+    : continueMode === 'unavailable'
+    ? ''
     : t(lang, 'continueTubeFree');
   // Açıklama metni, butonun durumuyla aynı şeyi anlatır:
-  //   watch → reklamla +1 tüp, loading → reklam hazırlanıyor, failed → tekrar dene, free → seçenekler.
+  //   watch → reklamla +1 tüp, loading → reklam hazırlanıyor, retry → yeniden dene / yeniden başlat,
+  //   unavailable → seçenekler, free → seçenekler.
   const continueSubtitle = continueBusy && continueMode !== 'free'
     ? t(lang, 'adPlaying')
     : continueMode === 'watch'
     ? t(lang, 'noMovesSubAd')
     : continueMode === 'loading'
     ? t(lang, 'noMovesSubAdLoading')
-    : continueMode === 'failed'
-    ? t(lang, 'adFallbackReward')
+    : continueMode === 'retry'
+    ? t(lang, 'noMovesSubAdFailed')
     : t(lang, 'noMovesSub');
+
+  const onContinuePress = () => {
+    if (continueMode === 'retry') {
+      // Reklam yüklenemedi/no-fill: kullanıcı beklemeden hemen yeniden yüklemeyi dener.
+      triggerHaptic('light');
+      retryRewardedAd('continue_tube');
+      return;
+    }
+    void onContinueWithTube();
+  };
 
   const safeNextMs = Number.isFinite(nextLifeMs) ? Math.max(0, nextLifeMs) : 0;
   const mins = Math.floor(safeNextMs / 60000);
@@ -878,25 +896,27 @@ export default function GameScreen() {
                 : 'No Moves Left!'}
             </Text>
             <Text style={styles.modalSub}>{continueSubtitle}</Text>
-            {/* Birincil: reklam hazırsa "Reklam İzle (+1 Tüp)", yükleniyorsa disabled
-                "Reklam Yükleniyor...", reklam yoksa/hata verdiyse ücretsiz devam.
-                Reklam hazır değilken startAd güvenli fallback ödülünü yine de verir. */}
-            <Pressable
-              style={[
-                styles.goldBtn,
-                styles.goldBtnRow,
-                continueDisabled && { opacity: 0.6 },
-              ]}
-              onPress={onContinueWithTube}
-              disabled={continueDisabled}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: continueDisabled, busy: continueBusy }}
-            >
-              {continueMode === 'loading' && !continueBusy && (
-                <ActivityIndicator size="small" color="#0B1020" />
-              )}
-              <Text style={styles.goldBtnText}>{continueLabel}</Text>
-            </Pressable>
+            {/* Birincil: reklam hazırsa "Reklam İzle (+1 Tüp)", yükleniyorsa spinner'lı
+                disabled "Reklam Yükleniyor...", yüklenemediyse etkin "Reklamı Yeniden Dene".
+                Reklamlar kapalıysa buton gösterilmez; ikincil butonlar her zaman açıktır. */}
+            {continueMode !== 'unavailable' && (
+              <Pressable
+                style={[
+                  styles.goldBtn,
+                  styles.goldBtnRow,
+                  continueDisabled && { opacity: 0.6 },
+                ]}
+                onPress={onContinuePress}
+                disabled={continueDisabled}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: continueDisabled, busy: continueBusy }}
+              >
+                {continueMode === 'loading' && !continueBusy && (
+                  <ActivityIndicator size="small" color="#0B1020" />
+                )}
+                <Text style={styles.goldBtnText}>{continueLabel}</Text>
+              </Pressable>
+            )}
             {/* İkincil butonlar her zaman kullanılabilir (reklam beklerken kilitlenmez). */}
             {history.length > 0 && (
               <Pressable style={[styles.ghostBtn, { borderColor: '#FACC15' }]} onPress={undo}>

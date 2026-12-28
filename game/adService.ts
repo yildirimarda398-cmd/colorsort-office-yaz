@@ -10,6 +10,7 @@
 
 import { Platform } from 'react-native';
 import { loadAdsModuleNative } from './adsModule';
+import { nextRetryDelayMs } from './adRetry';
 
 export type AdFailReason =
   | 'disabled' // reklam bayrağı kapalı
@@ -237,11 +238,35 @@ function disposeSlotAd(slot: RewardedSlot): void {
 
 function schedulePreloadRetry(slot: RewardedSlot): void {
   if (slot.retryTimer) clearTimeout(slot.retryTimer);
-  slot.failures = Math.min(slot.failures + 1, 5);
+  slot.failures = Math.min(slot.failures + 1, 10);
+  const delay = nextRetryDelayMs(slot.failures);
+  logAdInfo(`ödüllü reklam ${delay} ms sonra yeniden denenecek (${slot.placement})`);
   slot.retryTimer = setTimeout(() => {
     slot.retryTimer = null;
     preloadRewardedAd(slot.placement);
-  }, 12000 * slot.failures); // 12s, 24s, 36s... kademeli
+  }, delay); // 3s, 6s, 12s, 24s, 30s... kısa geri çekilme
+}
+
+/**
+ * Başarısız/boş (no-fill) slotu beklemeden hemen yeniden yüklemeyi dener.
+ * UI'daki "Reklamı Yeniden Dene" butonu bunu çağırır; durum 'loading'e geçer.
+ */
+export function retryRewardedAd(placement: RewardedPlacement = 'double_gold'): void {
+  if (!ENABLE_IAP_AND_ADS) return;
+  const slot = getSlot(placement);
+  if (slot.loading || slot.loaded) return;
+  if (slot.retryTimer) {
+    clearTimeout(slot.retryTimer);
+    slot.retryTimer = null;
+  }
+  slot.failures = 0;
+  preloadRewardedAd(placement);
+}
+
+/** Her iki ödüllü placement'ı arka planda (yeniden) yüklemeyi dener. Yüklü/yüklüyorsa no-op. */
+export function preloadAllRewardedAds(): void {
+  preloadRewardedAd('double_gold');
+  preloadRewardedAd('continue_tube');
 }
 
 /** Ödüllü reklamı arka planda yükler. Birden fazla çağrı güvenlidir. */
@@ -364,8 +389,7 @@ export function initAds(): void {
     }
   }
   // İki placement'ın reklamını da arka planda hazırla (aynı birim ID'siyse tek slot paylaşılır).
-  preloadRewardedAd('double_gold');
-  preloadRewardedAd('continue_tube');
+  preloadAllRewardedAds();
 }
 
 export async function showRewardedAd(

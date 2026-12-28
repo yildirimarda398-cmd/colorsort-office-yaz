@@ -147,8 +147,13 @@ export const STR: Dict = {
   seasonRank: { tr: 'Sıralaman', en: 'Your rank' },
   // reklam fallback
   adFallbackReward: {
-    tr: 'Reklam şu an yüklenemedi, lütfen tekrar dene.',
-    en: 'The ad could not load right now, please try again.',
+    tr: 'Reklam şu an yüklenemedi. Lütfen birkaç saniye sonra tekrar dene.',
+    en: 'The ad could not load right now. Please try again in a few seconds.',
+  },
+  adRetry: { tr: 'Reklamı Yeniden Dene', en: 'Retry Ad' },
+  noMovesSubAdFailed: {
+    tr: 'Reklam şu an yüklenemedi. Tekrar deneyebilir veya bölümü yeniden başlatabilirsin.',
+    en: 'The ad could not load right now. You can retry or restart the level.',
   },
   adClosedEarly: {
     tr: 'Ödül için reklamı sonuna kadar izlemelisin.',

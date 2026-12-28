@@ -10,7 +10,7 @@ import React, {
 import { AppState } from 'react-native';
 import * as store from './storage';
 import { localDateKey } from './date';
-import { initAds } from './adService';
+import { initAds, preloadAllRewardedAds } from './adService';
 import { recordAppOpen } from './analytics';
 import { shouldRequestReview, recordReviewPrompt } from './reviewPrompt';
 import { requestStoreReview } from './reviewService';
@@ -261,9 +261,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // ---- 4) İlk ödüllü reklamı arka planda hazırla ----
+  // ---- 4) Ödüllü reklamları arka planda hazırla; uygulama öne gelince yeniden dene ----
   useEffect(() => {
     initAds();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') preloadAllRewardedAds();
+    });
+    return () => sub.remove();
   }, []);
 
   const setCoins = useCallback((v: number) => {
