@@ -5,7 +5,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { t, type Lang } from './i18n';
-import { planDailyReminder } from './reminderSchedule';
+import { planDailyReminder, isLocalNotificationSupported } from './reminderSchedule';
 
 export const DAILY_REMINDER_CHANNEL_ID = 'daily-reminder';
 
@@ -31,7 +31,7 @@ async function ensureAndroidChannel(): Promise<void> {
 
 /** Uygulama açılışında bir kez çağrılır: ön planda bildirim gösterme + Android kanalı. */
 export function initNotifications(): void {
-  if (Platform.OS === 'web') return;
+  if (!isLocalNotificationSupported(Platform.OS)) return;
   if (!handlerInstalled) {
     handlerInstalled = true;
     // Uygulama ön plandayken hatırlatma başlık bildirimi göstermez (kullanıcı zaten oyunda).
@@ -49,7 +49,7 @@ export function initNotifications(): void {
 
 /** Bildirim izni mevcut mu? (istem göstermez) */
 export async function getNotificationPermission(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
+  if (!isLocalNotificationSupported(Platform.OS)) return false;
   try {
     return isAllowed(await Notifications.getPermissionsAsync());
   } catch (e) {
@@ -60,7 +60,7 @@ export async function getNotificationPermission(): Promise<boolean> {
 
 /** Bildirim izni ister; verildiyse true döner. */
 export async function requestNotificationPermission(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
+  if (!isLocalNotificationSupported(Platform.OS)) return false;
   try {
     const current = await Notifications.getPermissionsAsync();
     if (isAllowed(current)) return true;
@@ -86,7 +86,7 @@ export interface SyncReminderParams {
  * - Kapalıysa/izin yoksa yalnızca iptal yapılır.
  */
 export async function syncDailyReminder(params: SyncReminderParams): Promise<void> {
-  if (Platform.OS === 'web') return;
+  if (!isLocalNotificationSupported(Platform.OS)) return;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     const plan = planDailyReminder({

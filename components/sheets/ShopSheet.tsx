@@ -10,6 +10,7 @@ import { getProfile, clearProfile } from '../../game/profile';
 import { deleteLeaderboardProfile, deleteLeagueEntry } from '../../game/leaderboardService';
 import { getSoundDiagnostics } from '../../game/soundService';
 import { requestNotificationPermission } from '../../game/notifications';
+import { isLocalNotificationSupported } from '../../game/reminderSchedule';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function ShopSheet() {
@@ -84,6 +85,8 @@ export default function ShopSheet() {
   };
 
   const mockAllowed = ENABLE_IAP_AND_ADS && canUseMockStore();
+  // iOS/Android (dev/TestFlight dahil) her zaman true; yalnızca web'de false.
+  const remindersSupported = isLocalNotificationSupported(Platform.OS);
 
   const buyCoins = (amount: number) => {
     if (!mockAllowed) {
@@ -103,6 +106,55 @@ export default function ShopSheet() {
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container}>
+      {/* Ayarlar en üstte: küçük ekranlarda tema/satın alma listesinin altında kaybolmasın. */}
+      <Text style={s.sectionTitle}>{t(lang, 'settings')}</Text>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: soundEnabled }}
+        accessibilityLabel={t(lang, 'soundEffects')}
+        style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }]}
+        onPress={() => setSoundEnabled(!soundEnabled)}
+      >
+        <View style={s.rowInfo}>
+          <Text style={s.rowTitle}>{t(lang, 'soundEffects')}</Text>
+          <Text style={s.rowDesc}>{soundEnabled ? t(lang, 'soundOn') : t(lang, 'soundOff')}</Text>
+        </View>
+        <View style={[s.switchTrack, { backgroundColor: soundEnabled ? '#22C55E' : '#475569' }]}>
+          <View style={[s.switchKnob, soundEnabled ? s.switchKnobOn : s.switchKnobOff]} />
+        </View>
+      </Pressable>
+      {soundDiag.lastError ? (
+        // Ses motoru hatası sessizce yutulmaz: Ayarlar'da görünür kalır (tam detay cihaz logunda).
+        <Text style={s.storeMsg} numberOfLines={3}>
+          {t(lang, 'soundEngineError')}: {soundDiag.lastError}
+        </Text>
+      ) : null}
+      {remindersSupported && (
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: notificationsEnabled }}
+          accessibilityLabel={t(lang, 'dailyReminder')}
+          style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }]}
+          onPress={() => void toggleReminders()}
+        >
+          <View style={s.rowInfo}>
+            <Text style={s.rowTitle}>{t(lang, 'dailyReminder')}</Text>
+            <Text style={s.rowDesc}>
+              {notificationsEnabled ? t(lang, 'soundOn') : t(lang, 'soundOff')}
+            </Text>
+          </View>
+          <View style={[s.switchTrack, { backgroundColor: notificationsEnabled ? '#22C55E' : '#475569' }]}>
+            <View style={[s.switchKnob, notificationsEnabled ? s.switchKnobOn : s.switchKnobOff]} />
+          </View>
+        </Pressable>
+      )}
+      {reminderMsg ? (
+        <Text style={s.storeMsg} numberOfLines={3}>
+          {reminderMsg}
+        </Text>
+      ) : null}
+      <View style={[s.divider, { backgroundColor: theme.border }]} />
+
       {ENABLE_IAP_AND_ADS && (
         <>
           <Text style={s.sectionTitle}>{t(lang, 'coinPacks')}</Text>
@@ -186,54 +238,6 @@ export default function ShopSheet() {
         );
       })}
       <Text style={s.coinsNote}>{t(lang, 'coins')}: {coins}</Text>
-
-      <View style={[s.divider, { backgroundColor: theme.border }]} />
-      <Text style={s.sectionTitle}>{t(lang, 'settings')}</Text>
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityState={{ checked: soundEnabled }}
-        accessibilityLabel={t(lang, 'soundEffects')}
-        style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }]}
-        onPress={() => setSoundEnabled(!soundEnabled)}
-      >
-        <View style={s.rowInfo}>
-          <Text style={s.rowTitle}>{t(lang, 'soundEffects')}</Text>
-          <Text style={s.rowDesc}>{soundEnabled ? t(lang, 'soundOn') : t(lang, 'soundOff')}</Text>
-        </View>
-        <View style={[s.switchTrack, { backgroundColor: soundEnabled ? '#22C55E' : '#475569' }]}>
-          <View style={[s.switchKnob, soundEnabled ? s.switchKnobOn : s.switchKnobOff]} />
-        </View>
-      </Pressable>
-      {soundDiag.lastError ? (
-        // Ses motoru hatası sessizce yutulmaz: Ayarlar'da görünür kalır (tam detay cihaz logunda).
-        <Text style={s.storeMsg} numberOfLines={3}>
-          {t(lang, 'soundEngineError')}: {soundDiag.lastError}
-        </Text>
-      ) : null}
-      {Platform.OS !== 'web' && (
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: notificationsEnabled }}
-          accessibilityLabel={t(lang, 'dailyReminder')}
-          style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }]}
-          onPress={() => void toggleReminders()}
-        >
-          <View style={s.rowInfo}>
-            <Text style={s.rowTitle}>{t(lang, 'dailyReminder')}</Text>
-            <Text style={s.rowDesc}>
-              {notificationsEnabled ? t(lang, 'soundOn') : t(lang, 'soundOff')}
-            </Text>
-          </View>
-          <View style={[s.switchTrack, { backgroundColor: notificationsEnabled ? '#22C55E' : '#475569' }]}>
-            <View style={[s.switchKnob, notificationsEnabled ? s.switchKnobOn : s.switchKnobOff]} />
-          </View>
-        </Pressable>
-      )}
-      {reminderMsg ? (
-        <Text style={s.storeMsg} numberOfLines={3}>
-          {reminderMsg}
-        </Text>
-      ) : null}
 
       <View style={[s.divider, { backgroundColor: theme.border }]} />
       <Text style={s.sectionTitle}>{t(lang, 'legalAndPrivacy')}</Text>

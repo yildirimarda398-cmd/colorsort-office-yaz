@@ -7,6 +7,15 @@ import { localDateKey } from './date';
 export const REMINDER_HOUR = 19;
 export const REMINDER_MINUTE = 0;
 
+/**
+ * Yerel bildirim (expo-notifications) yalnızca iOS ve Android'de desteklenir.
+ * Web'de zamanlanmış yerel bildirim yoktur; bu yüzden hatırlatma anahtarı yalnızca
+ * web'de gizlenir. Dev/Expo Go dahil iOS ve Android'de her zaman görünür.
+ */
+export function isLocalNotificationSupported(platform: string | undefined | null): boolean {
+  return platform === 'ios' || platform === 'android';
+}
+
 /** Şu andan sonraki ilk `hour:minute` (yerel saat) anını döndürür. */
 export function nextReminderAt(
   now: Date = new Date(),

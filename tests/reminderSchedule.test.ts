@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   REMINDER_HOUR,
   REMINDER_MINUTE,
+  isLocalNotificationSupported,
   nextReminderAt,
   planDailyReminder,
 } from '../game/reminderSchedule';
@@ -103,4 +104,12 @@ test('planDailyReminder özel saat/dakika destekler', () => {
   assert.ok(plan);
   assert.equal(plan.getHours(), 20);
   assert.equal(plan.getMinutes(), 15);
+});
+
+test('isLocalNotificationSupported: iOS ve Android destekler, web desteklemez', () => {
+  assert.equal(isLocalNotificationSupported('ios'), true);
+  assert.equal(isLocalNotificationSupported('android'), true);
+  assert.equal(isLocalNotificationSupported('web'), false);
+  assert.equal(isLocalNotificationSupported(undefined), false);
+  assert.equal(isLocalNotificationSupported('windows'), false);
 });
