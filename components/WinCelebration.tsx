@@ -359,9 +359,11 @@ export default function WinCelebration(props: WinCelebrationProps) {
                 {noUndoLabel}: +{pointBonus}
               </Text>
             )}
-            <Text style={styles.pointTotal}>
-              +{displayPoints} {pointsLabel}
-            </Text>
+            {pointTotal > 0 && displayPoints > 0 && (
+              <Text style={styles.pointTotal}>
+                +{displayPoints} {pointsLabel}
+              </Text>
+            )}
             {pointTotal === 0 && <Text style={styles.pointNote}>{replayNote}</Text>}
           </View>
 
