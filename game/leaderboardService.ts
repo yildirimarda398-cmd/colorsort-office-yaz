@@ -305,6 +305,25 @@ export async function deleteLeaderboardProfile(userId: string): Promise<void> {
   }
 }
 
+/**
+ * Canlı ligdeki (league_entries) oyuncu satırını siler ("Verilerimi Sil").
+ * Sunucudaki delete_league_entry RPC'sini çağırır; hata olsa bile yerel silme devam eder.
+ */
+export async function deleteLeagueEntry(userId: string): Promise<void> {
+  if (!userId || !isSupabaseConfigured) return;
+  try {
+    const res = await supaRequest('/rest/v1/rpc/delete_league_entry', {
+      method: 'POST',
+      body: JSON.stringify({ p_player_id: toLeaguePlayerId(userId) }),
+    });
+    if (!res.ok) {
+      console.warn('Lig kaydı silinemedi:', res.status);
+    }
+  } catch (e) {
+    console.warn('Lig kaydı silinemedi:', e);
+  }
+}
+
 export { flagForCountry };
 
 // =====================================================================

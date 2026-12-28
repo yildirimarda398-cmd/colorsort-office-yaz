@@ -7,7 +7,7 @@ import { THEMES } from '../../game/themes';
 import { IAP_PACKS, ENABLE_IAP_AND_ADS } from '../../game/adService';
 import { canUseMockStore, STORE_UNAVAILABLE_MESSAGE } from '../../game/subscriptionService';
 import { getProfile, clearProfile } from '../../game/profile';
-import { deleteLeaderboardProfile } from '../../game/leaderboardService';
+import { deleteLeaderboardProfile, deleteLeagueEntry } from '../../game/leaderboardService';
 import { getSoundDiagnostics } from '../../game/soundService';
 import { requestNotificationPermission } from '../../game/notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -37,6 +37,7 @@ export default function ShopSheet() {
   const [legalTab, setLegalTab] = useState<'privacy' | 'kvkk' | null>(null);
   const [deleteMsg, setDeleteMsg] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [reminderMsg, setReminderMsg] = useState('');
 
   // Günlük hatırlatma anahtarı: açarken gerekirse bildirim izni istenir.
@@ -59,11 +60,13 @@ export default function ShopSheet() {
 
   const deleteMyData = async () => {
     if (deleting) return;
+    setConfirmDeleteOpen(false);
     setDeleting(true);
     setDeleteMsg('');
     try {
       const p = await getProfile();
-      await deleteLeaderboardProfile(p.userId);
+      // Supabase: eski liderlik tablosu + canlı lig tablosu (league_entries) birlikte silinir.
+      await Promise.all([deleteLeaderboardProfile(p.userId), deleteLeagueEntry(p.userId)]);
       await clearProfile();
       try {
         await AsyncStorage.clear();
@@ -71,10 +74,10 @@ export default function ShopSheet() {
         // ignore
       }
       resetProgress();
-      setDeleteMsg(lang === 'tr' ? 'Verileriniz silindi.' : 'Your data has been deleted.');
+      setDeleteMsg(t(lang, 'deleteDataDone'));
     } catch (e) {
       console.warn('Veri silme hatası:', e);
-      setDeleteMsg(lang === 'tr' ? 'Veriler silinemedi, tekrar deneyin.' : 'Could not delete data, try again.');
+      setDeleteMsg(t(lang, 'deleteDataError'));
     } finally {
       setDeleting(false);
     }
@@ -247,14 +250,43 @@ export default function ShopSheet() {
       <Pressable
         disabled={deleting}
         style={[s.deleteBtn, deleting && { opacity: 0.5 }]}
-        onPress={deleteMyData}
+        onPress={() => setConfirmDeleteOpen(true)}
+        accessibilityRole="button"
       >
-        <Text style={s.deleteBtnText}>
-          {lang === 'tr' ? 'Verilerimi Sil' : 'Delete My Data'}
-        </Text>
+        <Text style={s.deleteBtnText}>{t(lang, 'deleteMyData')}</Text>
       </Pressable>
       {deleteMsg ? <Text style={s.coinsNote}>{deleteMsg}</Text> : null}
       <View style={{ height: 40 }} />
+
+      <Modal
+        visible={confirmDeleteOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmDeleteOpen(false)}
+      >
+        <View style={s.modalBackdrop}>
+          <View style={[s.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+            <Text style={s.modalTitle}>{t(lang, 'deleteDataTitle')}</Text>
+            <Text style={s.modalBody}>{t(lang, 'deleteDataConfirm')}</Text>
+            <View style={s.confirmRow}>
+              <Pressable
+                style={[s.confirmBtn, { borderColor: theme.border }]}
+                onPress={() => setConfirmDeleteOpen(false)}
+                accessibilityRole="button"
+              >
+                <Text style={s.confirmBtnText}>{t(lang, 'cancel')}</Text>
+              </Pressable>
+              <Pressable
+                style={[s.confirmBtn, s.confirmDeleteBtn]}
+                onPress={() => void deleteMyData()}
+                accessibilityRole="button"
+              >
+                <Text style={s.confirmDeleteBtnText}>{t(lang, 'deleteMyData')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={legalTab !== null} transparent animationType="fade" onRequestClose={() => setLegalTab(null)}>
         <View style={s.modalBackdrop}>
@@ -323,4 +355,15 @@ const s = StyleSheet.create({
   modalTitle: { color: '#F8FAFC', fontSize: 16, fontWeight: '800' },
   modalScroll: { maxHeight: 380 },
   modalBody: { color: '#CBD5E1', fontSize: 12, lineHeight: 18 },
+  confirmRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  confirmBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  confirmBtnText: { color: '#F8FAFC', fontSize: 13, fontWeight: '700' },
+  confirmDeleteBtn: { backgroundColor: '#EF4444', borderColor: '#EF4444' },
+  confirmDeleteBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 });

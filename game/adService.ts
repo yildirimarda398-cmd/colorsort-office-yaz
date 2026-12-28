@@ -474,7 +474,9 @@ export async function maybeShowInterstitial({ level, now = Date.now() }: Interst
   }
   try {
     const { InterstitialAd } = ads;
-    const ad = InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial);
+    const ad = InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial, {
+      requestNonPersonalizedAdsOnly: true,
+    });
     return await new Promise<boolean>((resolve) => {
       let settled = false;
       const finish = (ok: boolean) => {

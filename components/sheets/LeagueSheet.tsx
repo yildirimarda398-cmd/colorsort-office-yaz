@@ -356,6 +356,7 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
             <Text style={styles.modalTitle}>
               {lang === 'tr' ? 'Takma Adını Seç' : 'Choose Your Nickname'}
             </Text>
+            <Text style={styles.nameNotice}>{t(lang, 'leagueNameNotice')}</Text>
             <TextInput
               value={nameInput}
               onChangeText={setNameInput}
@@ -476,6 +477,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   modalTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
+  nameNotice: { color: '#94A3B8', fontSize: 12, lineHeight: 17 },
   input: {
     borderWidth: 1,
     borderRadius: 12,

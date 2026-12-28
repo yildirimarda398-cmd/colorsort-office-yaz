@@ -98,3 +98,27 @@ $$;
 
 revoke all on function public.submit_league_score(uuid, text, text, int, int) from public;
 grant execute on function public.submit_league_score(uuid, text, text, int, int) to anon, authenticated;
+
+-- ---- KVKK / "Verilerimi Sil": oyuncunun lig kaydını silme ----
+-- İstemci, cihazdaki anonim kimlikten türetilen player_id'yi gönderir.
+-- (Kimlik doğrulama yoktur; mevcut submit_league_score ile aynı güven modeli.)
+create or replace function public.delete_league_entry(p_player_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_deleted int;
+begin
+  if p_player_id is null then
+    raise exception 'player_id gerekli';
+  end if;
+  delete from public.league_entries where player_id = p_player_id;
+  get diagnostics v_deleted = row_count;
+  return v_deleted > 0;
+end;
+$$;
+
+revoke all on function public.delete_league_entry(uuid) from public;
+grant execute on function public.delete_league_entry(uuid) to anon, authenticated;
