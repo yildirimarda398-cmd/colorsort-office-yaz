@@ -558,6 +558,8 @@ export default function GameScreen() {
       setHardMode(false);
     } else {
       g.markLevelComplete(level, 0, 0);
+      // İnceleme penceresi yalnızca normal bölüm bitişlerinde ve 10. bölümden sonra sorulur.
+      g.maybeRequestReview(level);
     }
     triggerHaptic('light');
     playSound('tap');

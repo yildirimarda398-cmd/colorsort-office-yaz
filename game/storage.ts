@@ -28,6 +28,10 @@ export interface SaveData {
   dailyHardDate: string;
   /** Günün bulmacasının çözüldüğü yerel gün (YYYY-MM-DD). Boşsa hiç çözülmemiş. */
   dailySolvedDate: string;
+  /** İnceleme penceresi isteklerinin zaman damgaları (ms); yılda en fazla 3 tutulur. */
+  reviewTimes: number[];
+  /** İnceleme isteminin yapıldığı son bölüm. */
+  reviewLastLevel: number;
   quests: { p1: number; p2: number; p3: number; c1: boolean; c2: boolean; c3: boolean };
   questsLast: string;
   league: { cups: number; tier: string; week: string };
@@ -71,6 +75,8 @@ export function defaultSave(): SaveData {
     dailyHardDone: false,
     dailyHardDate: '',
     dailySolvedDate: '',
+    reviewTimes: [],
+    reviewLastLevel: 0,
     quests: { p1: 0, p2: 0, p3: 0, c1: false, c2: false, c3: false },
     questsLast: '',
     league: { cups: 0, tier: 'Bronz', week: 'Hafta 1' },
@@ -123,6 +129,10 @@ export function normalizeSave(raw: Partial<SaveData> | null | undefined): SaveDa
     dailyHardDone: dailyHardDate !== '' && dailyHardDate === localDateKey(),
     dailyHardDate,
     dailySolvedDate: typeof r.dailySolvedDate === 'string' ? r.dailySolvedDate : '',
+    reviewTimes: Array.isArray(r.reviewTimes)
+      ? Array.from(new Set(r.reviewTimes.map((x) => Number(x)).filter((x) => Number.isFinite(x) && x > 0))).slice(-3)
+      : [],
+    reviewLastLevel: num(r.reviewLastLevel, 0),
     quests: {
       p1: num(questsRaw.p1, 0),
       p2: num(questsRaw.p2, 0),
@@ -289,6 +299,10 @@ export const store = {
   setDailyHardDate: (v: string) => saveAll({ dailyHardDate: v }),
   getDailySolvedDate: async () => (await loadSave()).dailySolvedDate,
   setDailySolvedDate: (v: string) => saveAll({ dailySolvedDate: v }),
+  getReviewTimes: async () => (await loadSave()).reviewTimes,
+  setReviewTimes: (v: number[]) => saveAll({ reviewTimes: v }),
+  getReviewLastLevel: async () => (await loadSave()).reviewLastLevel,
+  setReviewLastLevel: (v: number) => saveAll({ reviewLastLevel: v }),
   getQuests: async () => (await loadSave()).quests,
   setQuests: (v: SaveData['quests']) => saveAll({ quests: v }),
   getQuestsLast: async () => (await loadSave()).questsLast,

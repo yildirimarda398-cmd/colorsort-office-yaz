@@ -11,6 +11,8 @@ import { AppState } from 'react-native';
 import * as store from './storage';
 import { localDateKey } from './date';
 import { initAds } from './adService';
+import { shouldRequestReview, recordReviewPrompt } from './reviewPrompt';
+import { requestStoreReview } from './reviewService';
 import { setSoundEnabled as applySoundEnabled } from './soundService';
 import type { Lang } from './i18n';
 
@@ -70,6 +72,8 @@ export interface GameContextValue {
   markDailyHardDone: () => void;
   /** Günün bulmacası çözüldü olarak işaretlenir (varsayılan: bugünün yerel tarihi). */
   markDailySolved: (dateKey?: string) => void;
+  /** Bölüm tamamlandıktan sonra inceleme penceresini politikaya uygunsa tetikler. */
+  maybeRequestReview: (level: number) => void;
   markPowerupUsed: (key: string) => void;
   markUndoUsed: (key: string) => void;
   completeNoUndoLevel: (lvl: number) => void;
@@ -107,6 +111,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [dailyHardDone, setDailyHardDone] = useState<boolean>(false);
   const [dailyHardDate, setDailyHardDate] = useState<string>('');
   const [dailySolvedDate, setDailySolvedDate] = useState<string>('');
+  const [reviewTimes, setReviewTimes] = useState<number[]>([]);
+  const [reviewLastLevel, setReviewLastLevel] = useState<number>(0);
   const [loginStreak, setLoginStreak] = useState<number>(0);
   const [loginLast, setLoginLast] = useState<string>('');
   const [lang, setLangState] = useState<Lang>('tr');
@@ -116,6 +122,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const coinsRef = useRef<number>(0);
   const livesTsRef = useRef<number>(0);
   const loginRef = useRef<{ streak: number; last: string }>({ streak: 0, last: '' });
+  const reviewRef = useRef<{ times: number[]; lastLevel: number }>({ times: [], lastLevel: 0 });
 
   // ---- 1) Açılışta ÖNCE diskten oku (tek JSON kaydı) ----
   useEffect(() => {
@@ -139,6 +146,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setDailyHardDate(saved.dailyHardDate);
       setDailyHardDone(saved.dailyHardDate !== '' && saved.dailyHardDate === localDateKey());
       setDailySolvedDate(saved.dailySolvedDate);
+      setReviewTimes(saved.reviewTimes);
+      setReviewLastLevel(saved.reviewLastLevel);
+      reviewRef.current = { times: saved.reviewTimes, lastLevel: saved.reviewLastLevel };
       setLoginStreak(saved.loginStreak);
       setLoginLast(saved.loginLast);
       loginRef.current = { streak: saved.loginStreak, last: saved.loginLast };
@@ -193,6 +203,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       dailyHardDone,
       dailyHardDate,
       dailySolvedDate,
+      reviewTimes,
+      reviewLastLevel,
       quests,
       league,
     });
@@ -214,6 +226,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     dailyHardDone,
     dailyHardDate,
     dailySolvedDate,
+    reviewTimes,
+    reviewLastLevel,
     quests,
     league,
   ]);
@@ -416,6 +430,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setDailySolvedDate(key);
   }, []);
 
+  // İnceleme istemi: politika uygunsa istek kaydedilir ve kısa gecikmeyle
+  // StoreKit/Play penceresi tetiklenir (modal kapanma animasyonu bitmiş olsun).
+  const maybeRequestReview = useCallback((lvl: number) => {
+    const now = Date.now();
+    const current = { reviewTimes: reviewRef.current.times, reviewLastLevel: reviewRef.current.lastLevel };
+    if (!shouldRequestReview(lvl, current, now)) return;
+    const next = recordReviewPrompt(lvl, current, now);
+    reviewRef.current = { times: next.reviewTimes, lastLevel: next.reviewLastLevel };
+    setReviewTimes(next.reviewTimes);
+    setReviewLastLevel(next.reviewLastLevel);
+    setTimeout(() => {
+      void requestStoreReview();
+    }, 650);
+  }, []);
+
   // Gün değişince (gece yarısı / uygulama ertesi gün öne gelince) günlük zor bölüm kilidi açılır.
   useEffect(() => {
     if (!hydrated) return;
@@ -496,6 +525,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setDailyHardDone(false);
     setDailyHardDate('');
     setDailySolvedDate('');
+    reviewRef.current = { times: [], lastLevel: 0 };
+    setReviewTimes([]);
+    setReviewLastLevel(0);
     loginRef.current = { streak: 0, last: '' };
     setLoginStreak(0);
     setLoginLast('');
@@ -540,6 +572,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       addLeagueCups,
       markDailyHardDone,
       markDailySolved,
+      maybeRequestReview,
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,
@@ -583,6 +616,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       addLeagueCups,
       markDailyHardDone,
       markDailySolved,
+      maybeRequestReview,
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,
