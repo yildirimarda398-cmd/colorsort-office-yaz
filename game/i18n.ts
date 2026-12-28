@@ -211,6 +211,7 @@ export const STR: Dict = {
   // mağaza
   obsidianRewardOnly: { tr: '7. gün giriş ödülü', en: 'Day 7 login reward' },
   rewardOnly: { tr: 'Ödülle', en: 'Reward only' },
+  coins: { tr: 'Altın', en: 'Coins' },
   storeUnavailable: {
     tr: 'Mağaza şu an kullanılamıyor. Lütfen daha sonra tekrar deneyin.',
     en: 'The store is currently unavailable. Please try again later.',
