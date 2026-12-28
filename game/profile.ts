@@ -1,12 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeDisplayName } from './nameFilter';
+import { generateLeagueToken, isValidLeagueToken } from './leagueToken';
 
 const KEYS = {
   userId: 'csp.profile.userId',
   displayName: 'csp.profile.displayName',
   displayNameNormalized: 'csp.profile.displayNameNormalized',
   countryCode: 'csp.profile.countryCode',
+  // Lig RPC'lerinde bu cihazı yetkilendiren rastgele token (yalnızca cihazda tutulur).
+  leagueSecret: 'csp.profile.leagueSecret',
 };
+
+let leagueSecretCache: string | null = null;
 
 export interface PlayerProfile {
   userId: string;
@@ -69,16 +74,44 @@ export async function getProfile(): Promise<PlayerProfile> {
 }
 
 export async function clearProfile(): Promise<void> {
+  leagueSecretCache = null;
   try {
     await AsyncStorage.multiRemove([
       KEYS.userId,
       KEYS.displayName,
       KEYS.displayNameNormalized,
       KEYS.countryCode,
+      KEYS.leagueSecret,
     ]);
   } catch {
     // ignore
   }
+}
+
+/**
+ * Bu cihazın lig yetki token'ını döndürür (yoksa üretip cihazda saklar).
+ * Sunucu yalnızca hash'ini tutar; token ağ dışında hiçbir yere yazılmaz.
+ */
+export async function getLeagueSecret(): Promise<string> {
+  if (leagueSecretCache) return leagueSecretCache;
+  let saved = '';
+  try {
+    saved = (await AsyncStorage.getItem(KEYS.leagueSecret)) ?? '';
+  } catch {
+    saved = '';
+  }
+  if (isValidLeagueToken(saved)) {
+    leagueSecretCache = saved;
+    return saved;
+  }
+  const next = generateLeagueToken();
+  try {
+    await AsyncStorage.setItem(KEYS.leagueSecret, next);
+  } catch {
+    // depolama yoksa oturumluk token bellekte kalır
+  }
+  leagueSecretCache = next;
+  return next;
 }
 
 export async function saveProfile(input: { displayName: string; countryCode?: string }): Promise<PlayerProfile> {

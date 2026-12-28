@@ -4,7 +4,8 @@
 
 import { weekKey, toLeaguePlayerId } from './league';
 import { validateDisplayName } from './nameFilter';
-import { flagForCountry, type PlayerProfile } from './profile';
+import { flagForCountry, getLeagueSecret, type PlayerProfile } from './profile';
+import { isValidLeagueToken } from './leagueToken';
 
 export interface LeaderboardEntry {
   userId: string;
@@ -308,6 +309,7 @@ export async function deleteLeaderboardProfile(userId: string): Promise<void> {
 /**
  * UGC moderasyonu: ligdeki bir oyuncunun takma adını bildirir (report_league_entry RPC).
  * Sunucu, 3 farklı oyuncudan bağımsız bildirim gelince kaydı listede gizler.
+ * Raporlayan cihazın token'ı ile doğrulanır; aynı oyuncuyu ikinci kez bildiremez.
  */
 export async function reportLeagueEntry(
   reporterId: string,
@@ -317,6 +319,8 @@ export async function reportLeagueEntry(
 ): Promise<boolean> {
   if (!ENABLE_LIVE_LEAGUE || !isSupabaseConfigured) return false;
   if (!reporterId || !reportedId || reporterId === reportedId) return false;
+  const token = await getLeagueSecret().catch(() => '');
+  if (!isValidLeagueToken(token)) return false;
   const wk = (weekKeyArg || weekKey()).trim();
   const scope = makeAbortScope(opts);
   try {
@@ -327,6 +331,7 @@ export async function reportLeagueEntry(
         p_reporter_id: toLeaguePlayerId(reporterId),
         p_reported_id: toLeaguePlayerId(reportedId),
         p_week_key: wk,
+        p_reporter_token: token,
       }),
     });
     if (!res.ok) {
@@ -358,6 +363,8 @@ export async function renameLeaguePlayer(
   if (!ENABLE_LIVE_LEAGUE || !isSupabaseConfigured) return false;
   const name = (displayName || '').trim();
   if (!userId || !validateDisplayName(name).valid) return false;
+  const token = await getLeagueSecret().catch(() => '');
+  if (!isValidLeagueToken(token)) return false;
   const scope = makeAbortScope(opts);
   try {
     const res = await supaRequest('/rest/v1/rpc/rename_league_player', {
@@ -366,6 +373,7 @@ export async function renameLeaguePlayer(
       body: JSON.stringify({
         p_player_id: toLeaguePlayerId(userId),
         p_display_name: name,
+        p_auth_token: token,
       }),
     });
     if (!res.ok) {
@@ -393,9 +401,11 @@ export async function renameLeaguePlayer(
 export async function deleteLeagueEntry(userId: string): Promise<void> {
   if (!userId || !isSupabaseConfigured) return;
   try {
+    const token = await getLeagueSecret().catch(() => '');
+    if (!isValidLeagueToken(token)) return;
     const res = await supaRequest('/rest/v1/rpc/delete_league_entry', {
       method: 'POST',
-      body: JSON.stringify({ p_player_id: toLeaguePlayerId(userId) }),
+      body: JSON.stringify({ p_player_id: toLeaguePlayerId(userId), p_auth_token: token }),
     });
     if (!res.ok) {
       console.warn('Lig kaydı silinemedi:', res.status);
@@ -517,6 +527,8 @@ export async function submitScore(
   const lvlNum = Math.floor(Number(level));
   const lvl = Number.isFinite(lvlNum) ? Math.max(1, Math.min(100000, lvlNum)) : 1;
   const wk = (weekKeyArg || weekKey()).trim();
+  const token = await getLeagueSecret().catch(() => '');
+  if (!isValidLeagueToken(token)) return false;
 
   const scope = makeAbortScope(opts);
   try {
@@ -529,6 +541,7 @@ export async function submitScore(
         p_week_key: wk,
         p_score_delta: delta,
         p_level: lvl,
+        p_auth_token: token,
       }),
     });
     if (!res.ok) {
