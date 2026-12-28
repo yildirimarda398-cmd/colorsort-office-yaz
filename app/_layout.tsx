@@ -11,8 +11,10 @@ import { initNotifications } from '../game/notifications';
 // Native açılış ekranı, JS intro ekranı hazır olana kadar açık kalsın.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const SPLASH_HOLD_MS = 1400;
-const SPLASH_FADE_MS = 600; // toplam ~2000ms yumuşak geçiş
+// Açılış başlığı ~2.6 sn görünür kalır, ardından ~0.6 sn yumuşak fade/scale geçişiyle
+// oyun ekranı açılır (sert kesme yok; oyun sahnesi aynı anda hafif büyüyerek belirir).
+const SPLASH_HOLD_MS = 2600;
+const SPLASH_FADE_MS = 600;
 
 function Inner() {
   return (
@@ -22,13 +24,12 @@ function Inner() {
   );
 }
 
-function IntroSplash({ onDone }: { onDone: () => void }) {
+function IntroSplash({ onReveal, onDone }: { onReveal: () => void; onDone: () => void }) {
   const opacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(0.94)).current;
 
   useEffect(() => {
-    // Native splash kapandıktan sonra aynı görünümle devam et; toplam ~2000ms
-    // (1400ms bekleme + 600ms yumuşak fade-out + hafif büyüme).
+    // Native splash kapandıktan sonra aynı görünümle devam et.
     SplashScreen.hideAsync().catch(() => {});
     Animated.spring(scale, {
       toValue: 1,
@@ -37,9 +38,15 @@ function IntroSplash({ onDone }: { onDone: () => void }) {
       useNativeDriver: true,
     }).start();
 
-    // onDone yalnızca bir kez çağrılsın; animasyon kesilse bile splash takılı kalmasın.
+    // Geri çağrılar yalnızca bir kez çalışsın; animasyon kesilse bile splash takılı kalmasın.
     let cancelled = false;
+    let revealed = false;
     let called = false;
+    const safeReveal = () => {
+      if (cancelled || revealed) return;
+      revealed = true;
+      onReveal();
+    };
     const safeDone = () => {
       if (cancelled || called) return;
       called = true;
@@ -48,6 +55,8 @@ function IntroSplash({ onDone }: { onDone: () => void }) {
 
     let fade: Animated.CompositeAnimation | null = null;
     const showTimer = setTimeout(() => {
+      // Geçiş başlarken oyun ekranı arkada monte edilir (fade/scale ile belirir).
+      safeReveal();
       fade = Animated.parallel([
         Animated.timing(opacity, {
           toValue: 0,
@@ -56,7 +65,7 @@ function IntroSplash({ onDone }: { onDone: () => void }) {
           useNativeDriver: true,
         }),
         Animated.timing(scale, {
-          toValue: 1.06,
+          toValue: 1.05,
           duration: SPLASH_FADE_MS,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
@@ -66,7 +75,10 @@ function IntroSplash({ onDone }: { onDone: () => void }) {
       fade.start(() => safeDone());
     }, SPLASH_HOLD_MS);
     // Güvenlik ağı: animasyon callback'i hiç gelmezse splash'i yine de kapat.
-    const fallbackTimer = setTimeout(safeDone, SPLASH_HOLD_MS + SPLASH_FADE_MS + 300);
+    const fallbackTimer = setTimeout(() => {
+      safeReveal();
+      safeDone();
+    }, SPLASH_HOLD_MS + SPLASH_FADE_MS + 300);
 
     return () => {
       cancelled = true;
@@ -74,13 +86,16 @@ function IntroSplash({ onDone }: { onDone: () => void }) {
       clearTimeout(fallbackTimer);
       fade?.stop();
     };
-  }, [opacity, scale, onDone]);
+  }, [opacity, scale, onReveal, onDone]);
 
   return (
     <Animated.View pointerEvents="auto" style={[styles.splash, { opacity }]}>
-      <Animated.View style={{ transform: [{ scale }] }}>
-        <Text style={styles.logo}>Renk Sıralama</Text>
+      <Animated.View style={[styles.splashContent, { transform: [{ scale }] }]}>
+        <Text style={styles.logo} accessibilityRole="header">
+          Renk Sıralama
+        </Text>
         <Text style={styles.sub}>Color Sort Pro</Text>
+        <View style={styles.accent} />
       </Animated.View>
     </Animated.View>
   );
@@ -89,6 +104,19 @@ function IntroSplash({ onDone }: { onDone: () => void }) {
 export default function RootLayout() {
   useFrameworkReady();
   const [splashDone, setSplashDone] = useState(false);
+  const [revealGame, setRevealGame] = useState(false);
+  const gameIn = useRef(new Animated.Value(0)).current;
+
+  const handleSplashReveal = useCallback(() => {
+    setRevealGame(true);
+    gameIn.setValue(0);
+    Animated.timing(gameIn, {
+      toValue: 1,
+      duration: SPLASH_FADE_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [gameIn]);
   const handleSplashDone = useCallback(() => setSplashDone(true), []);
 
   // Uygulama açılışında ses oturumunu kur: iOS sessiz anahtarındayken de sesler duyulsun
@@ -99,12 +127,20 @@ export default function RootLayout() {
     initNotifications();
   }, []);
 
+  const gameScale = gameIn.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] });
+
   return (
     <GameProvider>
       <View style={styles.root}>
-        {splashDone ? <Inner /> : null}
+        {revealGame ? (
+          <Animated.View
+            style={[styles.gameWrap, { opacity: gameIn, transform: [{ scale: gameScale }] }]}
+          >
+            <Inner />
+          </Animated.View>
+        ) : null}
         <StatusBar style="light" />
-        {!splashDone && <IntroSplash onDone={handleSplashDone} />}
+        {!splashDone && <IntroSplash onReveal={handleSplashReveal} onDone={handleSplashDone} />}
       </View>
     </GameProvider>
   );
@@ -112,6 +148,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, width: '100%', height: '100%', backgroundColor: '#0B0F19' },
+  gameWrap: { flex: 1 },
   splash: {
     position: 'absolute',
     top: 0,
@@ -127,7 +164,33 @@ const styles = StyleSheet.create({
     zIndex: 1,
     elevation: 1,
   },
-  logo: { color: '#FACC15', fontSize: 28, fontWeight: '800', textAlign: 'center' },
-  sub: { color: '#94A3B8', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 6 },
+  splashContent: { alignItems: 'center', paddingHorizontal: 24 },
+  logo: {
+    color: '#FDE047',
+    fontSize: 34,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 10,
+  },
+  sub: {
+    color: '#F1F5F9',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    textAlign: 'center',
+    marginTop: 10,
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  accent: {
+    marginTop: 16,
+    width: 56,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#FACC15',
+  },
 });
-
