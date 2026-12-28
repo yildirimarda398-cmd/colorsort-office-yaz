@@ -31,9 +31,6 @@ export function canUseMockStore(): boolean {
   return (dev && Platform.OS === 'web') || (dev && testFlag);
 }
 
-export const STORE_UNAVAILABLE_MESSAGE =
-  'Mağaza şu an kullanılamıyor. Lütfen daha sonra tekrar deneyin.';
-
 export const initSubscriptions = async (): Promise<void> => {
   if (!isIos) return;
   if (!REVENUECAT_IOS_API_KEY || REVENUECAT_IOS_API_KEY.includes('BURAYA')) return;

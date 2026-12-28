@@ -4,8 +4,8 @@ import { useGame } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
 import { THEMES } from '../../game/themes';
-import { IAP_PACKS, ENABLE_IAP_AND_ADS } from '../../game/adService';
-import { canUseMockStore, STORE_UNAVAILABLE_MESSAGE } from '../../game/subscriptionService';
+import { IAP_PACKS, ENABLE_IAP_AND_ADS, getRemoveAdsPrice } from '../../game/adService';
+import { canUseMockStore } from '../../game/subscriptionService';
 import { getProfile, clearProfile } from '../../game/profile';
 import { deleteLeaderboardProfile, deleteLeagueEntry } from '../../game/leaderboardService';
 import { getSoundDiagnostics } from '../../game/soundService';
@@ -34,7 +34,7 @@ export default function ShopSheet() {
   const soundDiag = getSoundDiagnostics();
   const theme = useMemo(() => getTheme(themeId), [themeId]);
   const [storeMsg, setStoreMsg] = useState('');
-  const [legalTab, setLegalTab] = useState<'privacy' | 'kvkk' | null>(null);
+  const [legalTab, setLegalTab] = useState<'privacy' | 'kvkk' | 'terms' | null>(null);
   const [deleteMsg, setDeleteMsg] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -87,7 +87,7 @@ export default function ShopSheet() {
 
   const buyCoins = (amount: number) => {
     if (!mockAllowed) {
-      setStoreMsg(STORE_UNAVAILABLE_MESSAGE);
+      setStoreMsg(t(lang, 'storeUnavailable'));
       return;
     }
     addCoins(amount);
@@ -95,7 +95,7 @@ export default function ShopSheet() {
 
   const buyRemoveAds = () => {
     if (!mockAllowed) {
-      setStoreMsg(STORE_UNAVAILABLE_MESSAGE);
+      setStoreMsg(t(lang, 'storeUnavailable'));
       return;
     }
     setRemoveAds(true);
@@ -114,7 +114,9 @@ export default function ShopSheet() {
                 onPress={() => buyCoins(pack.coins)}
               >
                 <Text style={s.packCoins}>+{pack.coins}</Text>
-                <Text style={s.packPrice}>{pack.priceLabel}</Text>
+                <Text style={s.packPrice}>
+                  {lang === 'en' ? pack.priceLabelEn : pack.priceLabel}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -129,6 +131,7 @@ export default function ShopSheet() {
             <View style={s.rowInfo}>
               <Text style={s.rowTitle}>{t(lang, 'removeAds')}</Text>
               <Text style={s.rowDesc}>{t(lang, 'removeAdsDesc')}</Text>
+              {!removeAds ? <Text style={s.priceTag}>{getRemoveAdsPrice(lang)}</Text> : null}
             </View>
             <View style={[s.removeAdsAction, removeAds && { backgroundColor: 'transparent' }]}>
               <Text style={[s.removeAdsActionText, removeAds && { color: '#F8FAFC' }]}>
@@ -136,6 +139,7 @@ export default function ShopSheet() {
               </Text>
             </View>
           </Pressable>
+          <Text style={s.purchaseNote}>{t(lang, 'oneTimePurchaseNote')}</Text>
 
           <View style={[s.divider, { backgroundColor: theme.border }]} />
         </>
@@ -246,6 +250,12 @@ export default function ShopSheet() {
         >
           <Text style={s.legalBtnText}>{t(lang, 'tabKvkk')}</Text>
         </Pressable>
+        <Pressable
+          style={[s.legalBtn, { backgroundColor: theme.panel, borderColor: theme.border }]}
+          onPress={() => setLegalTab('terms')}
+        >
+          <Text style={s.legalBtnText}>{t(lang, 'tabTerms')}</Text>
+        </Pressable>
       </View>
       <Pressable
         disabled={deleting}
@@ -292,11 +302,15 @@ export default function ShopSheet() {
         <View style={s.modalBackdrop}>
           <View style={[s.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
             <Text style={s.modalTitle}>
-              {legalTab === 'kvkk' ? t(lang, 'legalAndPrivacy') + ' · ' + t(lang, 'tabKvkk') : t(lang, 'tabPrivacy')}
+              {legalTab === 'kvkk'
+                ? t(lang, 'legalAndPrivacy') + ' · ' + t(lang, 'tabKvkk')
+                : legalTab === 'terms'
+                ? t(lang, 'tabTerms')
+                : t(lang, 'tabPrivacy')}
             </Text>
             <ScrollView style={s.modalScroll}>
               <Text style={s.modalBody}>
-                {t(lang, legalTab === 'kvkk' ? 'kvkkBody' : 'privacyBody')}
+                {t(lang, legalTab === 'kvkk' ? 'kvkkBody' : legalTab === 'terms' ? 'termsBody' : 'privacyBody')}
               </Text>
             </ScrollView>
             <Pressable style={s.actionBtn} onPress={() => setLegalTab(null)}>
@@ -316,6 +330,8 @@ const s = StyleSheet.create({
   packCard: { flex: 1, borderRadius: 12, borderWidth: 1, paddingVertical: 14, alignItems: 'center' },
   packCoins: { color: '#FACC15', fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   packPrice: { color: '#94A3B8', fontSize: 11, fontWeight: '600', marginTop: 4 },
+  priceTag: { color: '#FDE047', fontSize: 13, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
+  purchaseNote: { color: '#94A3B8', fontSize: 11, lineHeight: 16, marginTop: 8 },
   divider: { height: 1, marginVertical: 16 },
   rowBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 8 },
   rowInfo: { flex: 1, minWidth: 0 },
