@@ -11,6 +11,7 @@ import { AppState } from 'react-native';
 import * as store from './storage';
 import { localDateKey } from './date';
 import { initAds } from './adService';
+import { recordAppOpen } from './analytics';
 import { shouldRequestReview, recordReviewPrompt } from './reviewPrompt';
 import { requestStoreReview } from './reviewService';
 import { setSoundEnabled as applySoundEnabled } from './soundService';
@@ -187,6 +188,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       }
 
       setHydrated(true);
+      // Yerel ölçüm: açılış başına bir kez first_open / app_open / d1_return kaydı.
+      void recordAppOpen();
     })();
     return () => {
       active = false;

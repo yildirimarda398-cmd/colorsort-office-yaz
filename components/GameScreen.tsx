@@ -37,6 +37,7 @@ import { dailyPuzzleFor, localDateKey } from '../game/dailyPuzzle';
 import { buildShareText } from '../game/share';
 import { shareText } from '../game/shareService';
 import { syncDailyReminder, requestNotificationPermission } from '../game/notifications';
+import { trackEvent } from '../game/analytics';
 import {
   showRewardedAd,
   ENABLE_IAP_AND_ADS,
@@ -324,7 +325,8 @@ export default function GameScreen() {
     playSound('win');
     livesDeductedForLossRef.current = false;
     setLevelOutcome('won');
-    setSolveMs(Math.max(0, Date.now() - levelStartRef.current));
+    const durationMs = Math.max(0, Date.now() - levelStartRef.current);
+    setSolveMs(durationMs);
     if (dailyMode) {
       // Günün bulmacası: seviye ilerlemesini ve completedLevels'ı değiştirmez.
       // Aynı gün için ödül yalnızca ilk çözümde verilir.
@@ -338,6 +340,12 @@ export default function GameScreen() {
       setPointBonus(0);
       setPointTotal(firstSolve ? 20 : 0);
       setWinOpen(true);
+      trackEvent('daily_complete', {
+        dateKey: doneKey,
+        moves: movesRef.current,
+        durationMs,
+        firstSolve: firstSolve ? 1 : 0,
+      });
       if (firstSolve) {
         g.addCoins(base + bonus);
         g.addLeagueCups(20);
@@ -375,6 +383,13 @@ export default function GameScreen() {
     if (hardMode) {
       g.markDailyHardDone();
     }
+    trackEvent('level_complete', {
+      level,
+      moves: movesRef.current,
+      durationMs,
+      firstClear: firstClear ? 1 : 0,
+      hardMode: hardMode ? 1 : 0,
+    });
   };
 
   const undo = () => {
@@ -589,6 +604,15 @@ export default function GameScreen() {
     });
     const outcome = await shareText(text);
     if (outcome === 'copied') showToast(t(lang, 'shareCopied'));
+    if (outcome === 'shared' || outcome === 'copied') {
+      trackEvent('share_result', {
+        mode: dailyMode ? 'daily' : hardMode ? 'hard' : 'level',
+        level,
+        moves,
+        durationMs: solveMs,
+        via: outcome,
+      });
+    }
     triggerHaptic('light');
   };
 
