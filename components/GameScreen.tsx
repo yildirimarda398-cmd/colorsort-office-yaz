@@ -454,9 +454,8 @@ export default function GameScreen() {
   };
   const onAddTube = () => buyJoker(20, grantAddTube, 'addTube');
 
-  // Kaybettin modalındaki "Devam Et · +1 Tüp": her zaman önce reklam akışını tetikler.
-  // Reklam açıksa gerçek rewarded ad gösterilir (hazır değilse startAd güvenli fallback'i
-  // ödülü yine verir); kapalıysa kısa bekleme durumundan sonra ödül verilir.
+  // Kaybettin modalındaki "Devam Et · +1 Tüp": reklamları kaldırma alınmışsa ödül doğrudan,
+  // değilse rewarded ad gösterilir; reklam yüklenemezse ödül VERİLMEZ, tekrar dene mesajı çıkar.
   // continueBusyRef çift tıklamayı senkron olarak engeller.
   const onContinueWithTube = async () => {
     if (continueBusyRef.current) return;

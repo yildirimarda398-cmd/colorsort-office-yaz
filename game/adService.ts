@@ -11,6 +11,7 @@
 import { Platform } from 'react-native';
 import { loadAdsModuleNative } from './adsModule';
 import { nextRetryDelayMs } from './adRetry';
+import { resolveAdUnitIds, isTestAdUnitId } from './adUnits';
 
 export type AdFailReason =
   | 'disabled' // reklam bayrağı kapalı
@@ -32,21 +33,22 @@ export type RewardedPlacement = 'double_gold' | 'continue_tube';
 /** Ödüllü reklam butonunun metnini seçmek için UI'a bildirilen durum. */
 export type RewardedStatus = 'disabled' | 'idle' | 'loading' | 'loaded' | 'error';
 
-// Google'ın resmi test birimleri (yalnızca geliştirme / eksik env fallback'i).
-const TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
-const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
-
 // EXPO_PUBLIC_* değerleri Metro tarafından build sırasında statik olarak inline edilir;
 // bu yüzden doğrudan process.env.EXPO_PUBLIC_... nokta notasyonuyla okunmalıdır.
 const ENV_REWARDED = process.env.EXPO_PUBLIC_ADMOB_REWARDED_ID;
 const ENV_REWARDED_CONTINUE = process.env.EXPO_PUBLIC_ADMOB_REWARDED_CONTINUE_ID;
 const ENV_INTERSTITIAL = process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID;
 
-export const AD_UNIT_IDS = {
-  rewarded: ENV_REWARDED || TEST_REWARDED_ID,
-  rewardedContinue: ENV_REWARDED_CONTINUE || ENV_REWARDED || TEST_REWARDED_ID,
-  interstitial: ENV_INTERSTITIAL || TEST_INTERSTITIAL_ID,
-};
+// Eksik env için platforma uygun Google test birim ID'si kullanılır (iOS ve Android
+// test ID'leri farklıdır; Android ID'si iOS'ta yükleme hatasına yol açar).
+export const AD_UNIT_IDS = resolveAdUnitIds(
+  {
+    rewarded: ENV_REWARDED,
+    rewardedContinue: ENV_REWARDED_CONTINUE,
+    interstitial: ENV_INTERSTITIAL,
+  },
+  Platform.OS
+);
 
 // Tek bayrak: IAP (Shop satın alma butonları) ve reklam/ödüllü reklam akışlarının tamamı.
 // Güvenli varsayılan: KAPALI. Gerçek AdMob SDK'sı bağlanıp test edilene kadar
@@ -56,6 +58,10 @@ export const ENABLE_IAP_AND_ADS: boolean =
 
 const IS_DEV = typeof __DEV__ !== 'undefined' && !!__DEV__;
 const AD_DURATION_MS = 3000;
+/** Reklam hazır değilken kısa süre yüklemeyi bekleme süresi (kullanıcıyı anında hata ile bırakma). */
+const AD_READY_WAIT_MS = 8000;
+/** Ödüllü video gösterimi için zaman aşımı: videolar 30 sn'yi aşabilir, erken kesme ödülü kaçırır. */
+const SHOW_TIMEOUT_MS = 120000;
 const INTERSTITIAL_COOLDOWN_MS = 3 * 60 * 1000; // 3 dakika
 const INTERSTITIAL_MIN_LEVEL = 3;
 const AD_UNIT_PATTERN = /^ca-app-pub-\d+\/\d+$/;
@@ -70,8 +76,22 @@ function logAdInfo(message: string, ...args: unknown[]): void {
   console.log(`[ads] ${message}`, ...args);
 }
 
+/** Native AdMob hataları ({ code, message }) Error olmayabilir; logda kodu ve mesajı birlikte göster. */
+function describeError(err: unknown): string {
+  if (err === undefined || err === null) return '';
+  if (typeof err === 'string') return err;
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'object') {
+    const anyErr = err as { code?: unknown; message?: unknown };
+    const code = typeof anyErr.code === 'string' || typeof anyErr.code === 'number' ? String(anyErr.code) : '';
+    const message = typeof anyErr.message === 'string' ? anyErr.message : '';
+    if (code || message) return [code, message].filter(Boolean).join(' / ');
+  }
+  return String(err);
+}
+
 function logAdError(message: string, err?: unknown): void {
-  const detail = err instanceof Error ? err.message : err !== undefined ? String(err) : '';
+  const detail = describeError(err);
   console.warn(`[ads] ${message}${detail ? `: ${detail}` : ''}`, err ?? '');
 }
 
@@ -110,7 +130,7 @@ function validateAdConfig(): void {
   for (const [label, id] of pairs) {
     if (!AD_UNIT_PATTERN.test(id)) {
       logAdError(`${label} birim ID'si geçersiz format: "${id}"`);
-    } else if (!IS_DEV && (id === TEST_REWARDED_ID || id === TEST_INTERSTITIAL_ID)) {
+    } else if (!IS_DEV && isTestAdUnitId(id)) {
       logAdError(
         `${label} release build'de Google TEST birim ID'si kullanıyor (${id}). ` +
           'Gerçek AdMob birim ID\'sini EXPO_PUBLIC_ADMOB_* env değişkeniyle verin.'
@@ -178,6 +198,8 @@ interface RewardedSlot {
   unsubs: Array<() => void>;
   retryTimer: ReturnType<typeof setTimeout> | null;
   failures: number;
+  /** Yüklemenin bitmesini bekleyen gösterim çağrıları (loaded/error ile tetiklenir). */
+  waiters: Array<(ok: boolean) => void>;
 }
 
 const unitSlots = new Map<string, RewardedSlot>();
@@ -216,17 +238,33 @@ function getSlot(placement: RewardedPlacement): RewardedSlot {
       unsubs: [],
       retryTimer: null,
       failures: 0,
+      waiters: [],
     };
     unitSlots.set(unitId, slot);
   }
   return slot;
 }
 
+function flushWaiters(slot: RewardedSlot, ok: boolean): void {
+  const waiters = slot.waiters;
+  slot.waiters = [];
+  for (const resolve of waiters) {
+    try {
+      resolve(ok);
+    } catch (err) {
+      logAdError('reklam bekleme dinleyicisi hata verdi', err);
+    }
+  }
+}
+
 function disposeSlotAd(slot: RewardedSlot): void {
   const unsubs = slot.unsubs;
+  const ad = slot.ad;
   slot.unsubs = [];
   slot.ad = null;
   slot.loaded = false;
+  slot.devSimulated = false;
+  flushWaiters(slot, false);
   for (const u of unsubs) {
     try {
       u?.();
@@ -234,6 +272,37 @@ function disposeSlotAd(slot: RewardedSlot): void {
       logAdError('reklam dinleyicisi kaldırılamadı', err);
     }
   }
+  // Native reklam nesnesi serbest bırakılır (v17 destroy zorunlu; aksi halde sızıntı olur).
+  if (ad && typeof ad.destroy === 'function') {
+    try {
+      ad.destroy();
+    } catch (err) {
+      logAdError('reklam nesnesi yok edilemedi', err);
+    }
+  }
+}
+
+/** Slot yüklenene (true) veya hata/zaman aşımına (false) kadar kısa süre bekler. */
+function waitForRewardedAd(slot: RewardedSlot, timeoutMs: number): Promise<boolean> {
+  if (slot.loaded && slot.ad) return Promise.resolve(true);
+  if (slot.failed && !slot.loading) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const idx = slot.waiters.indexOf(onReady);
+      if (idx >= 0) slot.waiters.splice(idx, 1);
+      resolve(ok);
+    };
+    const onReady = (ok: boolean) => finish(ok);
+    const timer = setTimeout(() => {
+      logAdError(`ödüllü reklam ${timeoutMs} ms içinde hazır olmadı (${slot.placement})`);
+      finish(false);
+    }, timeoutMs);
+    slot.waiters.push(onReady);
+  });
 }
 
 function schedulePreloadRetry(slot: RewardedSlot): void {
@@ -297,6 +366,7 @@ export function preloadRewardedAd(placement: RewardedPlacement = 'double_gold'):
             'Reklam gösterilemeyecek; ödül fallback ile verilecek.'
         );
       }
+      flushWaiters(slot, false);
       emitChange();
       return;
     }
@@ -315,6 +385,7 @@ export function preloadRewardedAd(placement: RewardedPlacement = 'double_gold'):
           slot.failed = false;
           slot.failures = 0;
           logAdInfo(`ödüllü reklam hazır (${placement})`, slot.unitId);
+          flushWaiters(slot, true);
           emitChange();
         })
       );
@@ -324,6 +395,7 @@ export function preloadRewardedAd(placement: RewardedPlacement = 'double_gold'):
           slot.loading = false;
           slot.failed = true;
           logAdError(`ödüllü reklam yüklenemedi (${placement}, birim: ${slot.unitId})`, err);
+          flushWaiters(slot, false);
           emitChange();
           schedulePreloadRetry(slot);
         })
@@ -333,6 +405,7 @@ export function preloadRewardedAd(placement: RewardedPlacement = 'double_gold'):
           // Gösterim bitti: eski nesneyi bırak ve sıradaki reklamı hemen yüklemeye başla.
           disposeSlotAd(slot);
           slot.loading = false;
+          slot.failed = false;
           emitChange();
           preloadRewardedAd(slot.placement);
         })
@@ -343,6 +416,7 @@ export function preloadRewardedAd(placement: RewardedPlacement = 'double_gold'):
       slot.loading = false;
       slot.failed = true;
       logAdError(`ödüllü reklam yükleme istisnası (${placement}, birim: ${slot.unitId})`, err);
+      flushWaiters(slot, false);
       emitChange();
       schedulePreloadRetry(slot);
     }
@@ -411,13 +485,19 @@ export async function showRewardedAd(
     return simulatedRewarded(onTick);
   }
   if (!slot.loaded || !slot.ad) {
-    // Reklam hazır değil: kullanıcıyı bekletme, hemen güvenli fallback sinyali dön.
-    // Yükleme zaten sürüyorsa ikinci bir load() başlatma; bitmişse yeniden yükle.
-    logAdError(
-      `ödüllü reklam hazır değil (${placement}, birim: ${slot.unitId}), fallback ödül veriliyor`
-    );
-    if (!slot.loading) preloadRewardedAd(placement);
-    return { rewarded: false, fallback: true, reason: 'not_loaded' };
+    // Reklam henüz hazır değil: yükleme sürüyorsa kısa süre bekle (erken dokunuşta
+    // kullanıcıyı anında "yüklenemedi" mesajıyla bırakma). Yükleme yoksa hemen başlat.
+    if (!slot.loading) {
+      slot.failed = false;
+      preloadRewardedAd(placement);
+    }
+    const ready = await waitForRewardedAd(slot, AD_READY_WAIT_MS);
+    if (!ready || !slot.loaded || !slot.ad) {
+      logAdError(
+        `ödüllü reklam hazır değil (${placement}, birim: ${slot.unitId}), ödül verilmiyor`
+      );
+      return { rewarded: false, fallback: true, reason: 'not_loaded' };
+    }
   }
 
   const ad = slot.ad;
@@ -444,7 +524,7 @@ export async function showRewardedAd(
     timer = setTimeout(() => {
       logAdError(`ödüllü reklam zaman aşımı (${placement})`);
       finish({ rewarded: false, fallback: true, reason: 'timeout' });
-    }, 15000);
+    }, SHOW_TIMEOUT_MS);
     try {
       sessionUnsubs.push(
         ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
@@ -467,15 +547,33 @@ export async function showRewardedAd(
           )
         )
       );
-      ad.show();
+      // v17: show() hataları iki kanallıdır — senkron throw veya reddedilen promise.
+      // Promise reddi yakalanmazsa 15 sn zaman aşımına kadar ekran kilitli kalır.
+      const shown: unknown = ad.show();
+      if (shown && typeof (shown as Promise<unknown>).catch === 'function') {
+        (shown as Promise<unknown>).catch((err: unknown) => {
+          if (settled) return;
+          logAdError(`ad.show() promise reddi (${placement})`, err);
+          slot.loaded = false;
+          slot.failed = true;
+          emitChange();
+          schedulePreloadRetry(slot);
+          finish({ rewarded: false, fallback: true, reason: 'error' });
+        });
+      }
     } catch (err) {
       logAdError(`ad.show() istisnası (${placement})`, err);
+      slot.loaded = false;
+      slot.failed = true;
+      emitChange();
+      schedulePreloadRetry(slot);
       finish({ rewarded: false, fallback: true, reason: 'error' });
     }
   });
   // Ödül alındıysa ya da reklam kapandıysa: sıradaki reklamı arka planda yükle.
   // 'closed' dinleyicisi yüklemeyi zaten başlatmış olabilir; çift load() çağrısını önle.
-  if (!slot.loading && !slot.loaded) preloadRewardedAd(placement);
+  // Hata durumunda backoff zamanlayıcısı zaten kurulu; hemen ikinci load() başlatma.
+  if (!slot.loading && !slot.loaded && !slot.failed) preloadRewardedAd(placement);
   return result;
 }
 
@@ -503,14 +601,26 @@ export async function maybeShowInterstitial({ level, now = Date.now() }: Interst
     });
     return await new Promise<boolean>((resolve) => {
       let settled = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
       const finish = (ok: boolean) => {
         if (settled) return;
         settled = true;
+        if (timer) clearTimeout(timer);
         resolve(ok);
       };
+      timer = setTimeout(() => {
+        logAdError('interstitial yüklenmesi zaman aşımı');
+        finish(false);
+      }, 15000);
       ad.addAdEventListener('loaded', () => {
         try {
-          ad.show();
+          const shown: unknown = ad.show();
+          if (shown && typeof (shown as Promise<unknown>).catch === 'function') {
+            (shown as Promise<unknown>).catch((err: unknown) => {
+              logAdError('interstitial.show() promise reddi', err);
+              finish(false);
+            });
+          }
           finish(true);
         } catch (err) {
           logAdError('interstitial.show() istisnası', err);
@@ -520,6 +630,13 @@ export async function maybeShowInterstitial({ level, now = Date.now() }: Interst
       ad.addAdEventListener('error', (err: unknown) => {
         logAdError('interstitial yüklenemedi', err);
         finish(false);
+      });
+      ad.addAdEventListener('closed', () => {
+        try {
+          ad.destroy?.();
+        } catch {
+          // ignore
+        }
       });
       ad.load();
     });
