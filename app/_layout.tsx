@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { GameProvider } from '../game/GameContext';
 import { initAudio } from '../game/soundService';
+import { initNotifications } from '../game/notifications';
 
 // Native açılış ekranı, JS intro ekranı hazır olana kadar açık kalsın.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -94,6 +95,8 @@ export default function RootLayout() {
   // (playsInSilentMode: true) ve efekt oynatıcıları önceden hazırlansın.
   useEffect(() => {
     void initAudio();
+    // Yerel günlük hatırlatma bildirimleri: ön plan davranışı + Android kanalı.
+    initNotifications();
   }, []);
 
   return (

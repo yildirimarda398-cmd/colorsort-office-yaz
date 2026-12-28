@@ -74,6 +74,12 @@ export interface GameContextValue {
   markDailySolved: (dateKey?: string) => void;
   /** Bölüm tamamlandıktan sonra inceleme penceresini politikaya uygunsa tetikler. */
   maybeRequestReview: (level: number) => void;
+  /** Günlük hatırlatma bildirimi açık mı? */
+  notificationsEnabled: boolean;
+  /** Bildirim izni kullanıcıya en az bir kez soruldu mu? */
+  notifPermissionAsked: boolean;
+  setNotificationsEnabled: (v: boolean) => void;
+  markNotifPermissionAsked: () => void;
   markPowerupUsed: (key: string) => void;
   markUndoUsed: (key: string) => void;
   completeNoUndoLevel: (lvl: number) => void;
@@ -113,6 +119,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [dailySolvedDate, setDailySolvedDate] = useState<string>('');
   const [reviewTimes, setReviewTimes] = useState<number[]>([]);
   const [reviewLastLevel, setReviewLastLevel] = useState<number>(0);
+  const [notificationsEnabled, setNotificationsEnabledState] = useState<boolean>(false);
+  const [notifPermissionAsked, setNotifPermissionAskedState] = useState<boolean>(false);
   const [loginStreak, setLoginStreak] = useState<number>(0);
   const [loginLast, setLoginLast] = useState<string>('');
   const [lang, setLangState] = useState<Lang>('tr');
@@ -149,6 +157,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setReviewTimes(saved.reviewTimes);
       setReviewLastLevel(saved.reviewLastLevel);
       reviewRef.current = { times: saved.reviewTimes, lastLevel: saved.reviewLastLevel };
+      setNotificationsEnabledState(saved.notificationsEnabled === true);
+      setNotifPermissionAskedState(saved.notifPermissionAsked === true);
       setLoginStreak(saved.loginStreak);
       setLoginLast(saved.loginLast);
       loginRef.current = { streak: saved.loginStreak, last: saved.loginLast };
@@ -205,6 +215,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       dailySolvedDate,
       reviewTimes,
       reviewLastLevel,
+      notificationsEnabled,
+      notifPermissionAsked,
       quests,
       league,
     });
@@ -228,6 +240,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     dailySolvedDate,
     reviewTimes,
     reviewLastLevel,
+    notificationsEnabled,
+    notifPermissionAsked,
     quests,
     league,
   ]);
@@ -445,6 +459,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     }, 650);
   }, []);
 
+  const setNotificationsEnabled = useCallback((v: boolean) => {
+    setNotificationsEnabledState(v === true);
+  }, []);
+
+  const markNotifPermissionAsked = useCallback(() => {
+    setNotifPermissionAskedState(true);
+  }, []);
+
   // Gün değişince (gece yarısı / uygulama ertesi gün öne gelince) günlük zor bölüm kilidi açılır.
   useEffect(() => {
     if (!hydrated) return;
@@ -528,6 +550,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     reviewRef.current = { times: [], lastLevel: 0 };
     setReviewTimes([]);
     setReviewLastLevel(0);
+    setNotificationsEnabledState(false);
+    setNotifPermissionAskedState(false);
     loginRef.current = { streak: 0, last: '' };
     setLoginStreak(0);
     setLoginLast('');
@@ -573,6 +597,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       markDailyHardDone,
       markDailySolved,
       maybeRequestReview,
+      notificationsEnabled,
+      notifPermissionAsked,
+      setNotificationsEnabled,
+      markNotifPermissionAsked,
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,
@@ -617,6 +645,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       markDailyHardDone,
       markDailySolved,
       maybeRequestReview,
+      notificationsEnabled,
+      notifPermissionAsked,
+      setNotificationsEnabled,
+      markNotifPermissionAsked,
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,

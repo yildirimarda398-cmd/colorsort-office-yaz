@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable, Modal } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable, Modal, Platform } from 'react-native';
 import { useGame } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
@@ -9,6 +9,7 @@ import { canUseMockStore, STORE_UNAVAILABLE_MESSAGE } from '../../game/subscript
 import { getProfile, clearProfile } from '../../game/profile';
 import { deleteLeaderboardProfile } from '../../game/leaderboardService';
 import { getSoundDiagnostics } from '../../game/soundService';
+import { requestNotificationPermission } from '../../game/notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function ShopSheet() {
@@ -20,10 +21,14 @@ export default function ShopSheet() {
     obsidianUnlocked,
     removeAds,
     soundEnabled,
+    notificationsEnabled,
+    notifPermissionAsked,
     buyTheme,
     addCoins,
     setRemoveAds,
     setSoundEnabled,
+    setNotificationsEnabled,
+    markNotifPermissionAsked,
     resetProgress,
   } = useGame();
   const soundDiag = getSoundDiagnostics();
@@ -32,6 +37,25 @@ export default function ShopSheet() {
   const [legalTab, setLegalTab] = useState<'privacy' | 'kvkk' | null>(null);
   const [deleteMsg, setDeleteMsg] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [reminderMsg, setReminderMsg] = useState('');
+
+  // Günlük hatırlatma anahtarı: açarken gerekirse bildirim izni istenir.
+  const toggleReminders = async () => {
+    if (notificationsEnabled) {
+      setReminderMsg('');
+      setNotificationsEnabled(false);
+      return;
+    }
+    try {
+      if (!notifPermissionAsked) markNotifPermissionAsked();
+      const granted = await requestNotificationPermission();
+      setNotificationsEnabled(granted);
+      setReminderMsg(granted ? '' : t(lang, 'dailyReminderDenied'));
+    } catch (e) {
+      console.warn('[notifications] ayar değiştirilemedi:', e);
+      setReminderMsg(t(lang, 'dailyReminderDenied'));
+    }
+  };
 
   const deleteMyData = async () => {
     if (deleting) return;
@@ -177,6 +201,30 @@ export default function ShopSheet() {
         // Ses motoru hatası sessizce yutulmaz: Ayarlar'da görünür kalır (tam detay cihaz logunda).
         <Text style={s.storeMsg} numberOfLines={3}>
           {t(lang, 'soundEngineError')}: {soundDiag.lastError}
+        </Text>
+      ) : null}
+      {Platform.OS !== 'web' && (
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: notificationsEnabled }}
+          accessibilityLabel={t(lang, 'dailyReminder')}
+          style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }]}
+          onPress={() => void toggleReminders()}
+        >
+          <View style={s.rowInfo}>
+            <Text style={s.rowTitle}>{t(lang, 'dailyReminder')}</Text>
+            <Text style={s.rowDesc}>
+              {notificationsEnabled ? t(lang, 'soundOn') : t(lang, 'soundOff')}
+            </Text>
+          </View>
+          <View style={[s.switchTrack, { backgroundColor: notificationsEnabled ? '#22C55E' : '#475569' }]}>
+            <View style={[s.switchKnob, notificationsEnabled ? s.switchKnobOn : s.switchKnobOff]} />
+          </View>
+        </Pressable>
+      )}
+      {reminderMsg ? (
+        <Text style={s.storeMsg} numberOfLines={3}>
+          {reminderMsg}
         </Text>
       ) : null}
 

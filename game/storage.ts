@@ -32,6 +32,10 @@ export interface SaveData {
   reviewTimes: number[];
   /** İnceleme isteminin yapıldığı son bölüm. */
   reviewLastLevel: number;
+  /** Günlük hatırlatma bildirimi açık mı? (Varsayılan: kapalı) */
+  notificationsEnabled: boolean;
+  /** Bildirim izni kullanıcıya en az bir kez soruldu mu? */
+  notifPermissionAsked: boolean;
   quests: { p1: number; p2: number; p3: number; c1: boolean; c2: boolean; c3: boolean };
   questsLast: string;
   league: { cups: number; tier: string; week: string };
@@ -77,6 +81,8 @@ export function defaultSave(): SaveData {
     dailySolvedDate: '',
     reviewTimes: [],
     reviewLastLevel: 0,
+    notificationsEnabled: false,
+    notifPermissionAsked: false,
     quests: { p1: 0, p2: 0, p3: 0, c1: false, c2: false, c3: false },
     questsLast: '',
     league: { cups: 0, tier: 'Bronz', week: 'Hafta 1' },
@@ -133,6 +139,8 @@ export function normalizeSave(raw: Partial<SaveData> | null | undefined): SaveDa
       ? Array.from(new Set(r.reviewTimes.map((x) => Number(x)).filter((x) => Number.isFinite(x) && x > 0))).slice(-3)
       : [],
     reviewLastLevel: num(r.reviewLastLevel, 0),
+    notificationsEnabled: r.notificationsEnabled === true,
+    notifPermissionAsked: r.notifPermissionAsked === true,
     quests: {
       p1: num(questsRaw.p1, 0),
       p2: num(questsRaw.p2, 0),
@@ -303,6 +311,10 @@ export const store = {
   setReviewTimes: (v: number[]) => saveAll({ reviewTimes: v }),
   getReviewLastLevel: async () => (await loadSave()).reviewLastLevel,
   setReviewLastLevel: (v: number) => saveAll({ reviewLastLevel: v }),
+  getNotificationsEnabled: async () => (await loadSave()).notificationsEnabled,
+  setNotificationsEnabled: (v: boolean) => saveAll({ notificationsEnabled: v }),
+  getNotifPermissionAsked: async () => (await loadSave()).notifPermissionAsked,
+  setNotifPermissionAsked: (v: boolean) => saveAll({ notifPermissionAsked: v }),
   getQuests: async () => (await loadSave()).quests,
   setQuests: (v: SaveData['quests']) => saveAll({ quests: v }),
   getQuestsLast: async () => (await loadSave()).questsLast,

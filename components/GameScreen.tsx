@@ -9,6 +9,7 @@ import {
   Animated,
   Platform,
   ActivityIndicator,
+  AppState,
 } from 'react-native';
 import { Undo2, Shuffle, Plus, Heart, Coins, Zap, Trophy, RotateCcw, Map as MapIcon } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,6 +36,7 @@ import {
 import { dailyPuzzleFor, localDateKey } from '../game/dailyPuzzle';
 import { buildShareText } from '../game/share';
 import { shareText } from '../game/shareService';
+import { syncDailyReminder, requestNotificationPermission } from '../game/notifications';
 import {
   showRewardedAd,
   ENABLE_IAP_AND_ADS,
@@ -340,6 +342,16 @@ export default function GameScreen() {
         g.addCoins(base + bonus);
         g.addLeagueCups(20);
         g.markDailySolved(doneKey);
+        // Bildirim izni ilk kez günün bulmacası tamamlandığında istenir (yalnızca bir kez).
+        if (!g.notifPermissionAsked) {
+          g.markNotifPermissionAsked();
+          const enableNotifications = g.setNotificationsEnabled;
+          setTimeout(() => {
+            void requestNotificationPermission().then((granted) => {
+              if (granted) enableNotifications(true);
+            });
+          }, 900);
+        }
       }
       return;
     }
@@ -645,6 +657,24 @@ export default function GameScreen() {
   useEffect(() => {
     if (lives === 0) setLivesOpen(true);
   }, [lives]);
+
+  // Günlük hatırlatma: açık/kapalı, günlük çözüm durumu veya dil değişince plan yeniden kurulur.
+  // Uygulama öne geldiğinde de senkronize edilir (gün dönümü ve izin değişiklikleri için).
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sync = () => {
+      void syncDailyReminder({
+        enabled: g.notificationsEnabled,
+        dailySolvedDate: g.dailySolvedDate,
+        lang,
+      });
+    };
+    sync();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sync();
+    });
+    return () => sub.remove();
+  }, [g.notificationsEnabled, g.dailySolvedDate, lang]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>

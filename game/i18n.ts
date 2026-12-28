@@ -109,6 +109,16 @@ export const STR: Dict = {
   // ayarlar
   settings: { tr: 'Ayarlar', en: 'Settings' },
   soundEffects: { tr: 'Ses Efektleri', en: 'Sound Effects' },
+  dailyReminder: { tr: 'Günlük Hatırlatma', en: 'Daily Reminder' },
+  dailyReminderTitle: { tr: 'Günün Bulmacası', en: 'Daily Puzzle' },
+  dailyReminderBody: {
+    tr: 'Bugünün bulmacası seni bekliyor!',
+    en: "Today's puzzle is waiting for you!",
+  },
+  dailyReminderDenied: {
+    tr: 'Bildirim izni verilmedi. İzin vermek için cihaz ayarlarından bildirimlere izin ver.',
+    en: 'Notification permission was not granted. Allow notifications in device settings to enable it.',
+  },
   soundOn: { tr: 'Açık', en: 'On' },
   soundOff: { tr: 'Kapalı', en: 'Off' },
   soundEngineError: { tr: 'Ses motoru hatası', en: 'Sound engine error' },
