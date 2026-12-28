@@ -14,6 +14,7 @@ import { initAds, preloadAllRewardedAds } from './adService';
 import { recordAppOpen } from './analytics';
 import { shouldRequestReview, recordReviewPrompt } from './reviewPrompt';
 import { requestStoreReview } from './reviewService';
+import { bumpQuestProgress, type QuestField } from './quests';
 import { setSoundEnabled as applySoundEnabled } from './soundService';
 import type { Lang } from './i18n';
 
@@ -84,6 +85,8 @@ export interface GameContextValue {
   markPowerupUsed: (key: string) => void;
   markUndoUsed: (key: string) => void;
   completeNoUndoLevel: (lvl: number) => void;
+  /** Normal/zor mod bölümü tamamlandı: "3 bölüm geç" günlük görev sayacını artırır. */
+  markLevelCleared: () => void;
   claimQuest: (questId: string | number, rewardCoins?: number) => void;
   bumpLoginStreak: () => number;
   resetProgress: () => void;
@@ -126,6 +129,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [loginLast, setLoginLast] = useState<string>('');
   const [lang, setLangState] = useState<Lang>('tr');
   const [quests, setQuests] = useState<QuestState>(DEFAULT_QUESTS);
+  const [questsLast, setQuestsLast] = useState<string>('');
 
   // Anlık değer aynaları: setState gecikmeli olsa bile senkron karar vermek için.
   const coinsRef = useRef<number>(0);
@@ -164,7 +168,15 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setLoginLast(saved.loginLast);
       loginRef.current = { streak: saved.loginStreak, last: saved.loginLast };
       setLangState(saved.lang === 'en' ? 'en' : 'tr');
-      setQuests({ ...DEFAULT_QUESTS, ...saved.quests });
+      // Günlük görevler: kayıtlı gün bugünse ilerleme korunur, değilse yeni günle sıfırlanır.
+      const todayKey = localDateKey();
+      if (saved.questsLast !== todayKey) {
+        setQuests(DEFAULT_QUESTS);
+        setQuestsLast(todayKey);
+      } else {
+        setQuests({ ...DEFAULT_QUESTS, ...saved.quests });
+        setQuestsLast(saved.questsLast);
+      }
 
       // Can yenilenmesini zaman damgasına göre hesapla.
       const now = Date.now();
@@ -221,6 +233,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       notificationsEnabled,
       notifPermissionAsked,
       quests,
+      questsLast,
       league,
     });
   }, [
@@ -246,6 +259,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     notificationsEnabled,
     notifPermissionAsked,
     quests,
+    questsLast,
     league,
   ]);
 
@@ -474,7 +488,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setNotifPermissionAskedState(true);
   }, []);
 
-  // Gün değişince (gece yarısı / uygulama ertesi gün öne gelince) günlük zor bölüm kilidi açılır.
+  // Gün değişince (gece yarısı / uygulama ertesi gün öne gelince) günlük zor bölüm kilidi
+  // açılır ve günlük görev sayaçları sıfırlanır.
   useEffect(() => {
     if (!hydrated) return;
     const checkDay = () => {
@@ -482,6 +497,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       if (dailyHardDone && dailyHardDate !== today) {
         setDailyHardDone(false);
         setDailyHardDate(today);
+      }
+      if (questsLast !== today) {
+        setQuests(DEFAULT_QUESTS);
+        setQuestsLast(today);
       }
     };
     const sub = AppState.addEventListener('change', (state) => {
@@ -492,11 +511,15 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       sub.remove();
       clearInterval(id);
     };
-  }, [hydrated, dailyHardDone, dailyHardDate]);
+  }, [hydrated, dailyHardDone, dailyHardDate, questsLast]);
 
-  const markPowerupUsed = useCallback((_key: string) => {}, []);
-  const markUndoUsed = useCallback((_key: string) => {}, []);
-  const completeNoUndoLevel = useCallback((_lvl: number) => {}, []);
+  const bumpQuest = useCallback((field: QuestField) => {
+    setQuests((prev) => bumpQuestProgress(prev ?? DEFAULT_QUESTS, field));
+  }, []);
+  const markLevelCleared = useCallback(() => bumpQuest('p1'), [bumpQuest]);
+  const markPowerupUsed = useCallback((_key: string) => bumpQuest('p2'), [bumpQuest]);
+  const markUndoUsed = useCallback((_key: string) => bumpQuest('p2'), [bumpQuest]);
+  const completeNoUndoLevel = useCallback((_lvl: number) => bumpQuest('p3'), [bumpQuest]);
 
   const setLang = useCallback((v: Lang) => {
     setLangState(v === 'en' ? 'en' : 'tr');
@@ -563,6 +586,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setLoginStreak(0);
     setLoginLast('');
     setQuests(DEFAULT_QUESTS);
+    setQuestsLast(localDateKey());
     void store.resetSave();
   }, []);
 
@@ -611,6 +635,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,
+      markLevelCleared,
       claimQuest,
       bumpLoginStreak,
       resetProgress,
@@ -659,6 +684,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,
+      markLevelCleared,
       claimQuest,
       bumpLoginStreak,
       resetProgress,

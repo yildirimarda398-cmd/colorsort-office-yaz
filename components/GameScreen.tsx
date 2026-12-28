@@ -380,6 +380,8 @@ export default function GameScreen() {
     g.addCoins(base + bonus);
     g.addLeagueCups(earned);
     if (firstClear) g.addCompletedLevel(level);
+    // Günlük görev sayaçları: "3 bölüm geç" her bölüm bitişinde (zor mod dahil) artar.
+    g.markLevelCleared();
     if (!usedUndo) g.completeNoUndoLevel(level);
     if (hardMode) {
       g.markDailyHardDone();

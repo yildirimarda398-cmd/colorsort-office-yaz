@@ -4,8 +4,9 @@ import { CheckCircle2, Circle, Check } from 'lucide-react-native';
 import { useGame, QuestState } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
+import { QUEST_TARGETS } from '../../game/quests';
 
-const TARGETS = [3, 1, 1];
+const TARGETS = [QUEST_TARGETS.p1, QUEST_TARGETS.p2, QUEST_TARGETS.p3];
 const REWARDS = [15, 10, 12];
 
 function questProgress(q: QuestState, idx: number): number {
