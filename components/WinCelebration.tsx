@@ -24,10 +24,12 @@ export interface WinCelebrationProps {
   /** "Reklam İzle 2x Altın" butonu gösterilsin mi? */
   showDouble: boolean;
   onDouble: () => void;
+  onShare: () => void;
   onNext: () => void;
   onRequestClose: () => void;
   title: string;
   nextLabel: string;
+  shareLabel: string;
   doubleLabel: string;
   noUndoLabel: string;
   pointsLabel: string;
@@ -75,10 +77,12 @@ export default function WinCelebration(props: WinCelebrationProps) {
     doubled,
     showDouble,
     onDouble,
+    onShare,
     onNext,
     onRequestClose,
     title,
     nextLabel,
+    shareLabel,
     doubleLabel,
     noUndoLabel,
     pointsLabel,
@@ -388,6 +392,17 @@ export default function WinCelebration(props: WinCelebrationProps) {
                 <Text style={[styles.secondaryBtnText, { color: '#FACC15' }]}>{doubleLabel}</Text>
               </Pressable>
             )}
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                { borderColor: '#38BDF8' },
+                pressed && { opacity: 0.75 },
+              ]}
+              onPress={onShare}
+            >
+              <Text style={[styles.secondaryBtnText, { color: '#38BDF8' }]}>{shareLabel}</Text>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.85 }]}

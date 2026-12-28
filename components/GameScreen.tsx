@@ -33,6 +33,8 @@ import {
   shuffleTubes,
 } from '../game/levelGenerator';
 import { dailyPuzzleFor, localDateKey } from '../game/dailyPuzzle';
+import { buildShareText } from '../game/share';
+import { shareText } from '../game/shareService';
 import {
   showRewardedAd,
   ENABLE_IAP_AND_ADS,
@@ -122,6 +124,11 @@ export default function GameScreen() {
     getRewardedStatus('continue_tube')
   );
   const [rewardCoins, setRewardCoins] = useState(0);
+  // Sonuç paylaşımı için: bu tahtada yapılan geçerli hamle sayısı ve çözüm süresi.
+  const [moves, setMoves] = useState(0);
+  const [solveMs, setSolveMs] = useState(0);
+  const movesRef = useRef(0);
+  const levelStartRef = useRef<number>(Date.now());
   const [pointBase, setPointBase] = useState(0);
   const [pointBonus, setPointBonus] = useState(0);
   const [pointTotal, setPointTotal] = useState(0);
@@ -171,6 +178,11 @@ export default function GameScreen() {
     setWinOpen(false);
     setDoubled(false);
     lastMoveRef.current = null;
+    // Yeni tahta: hamle sayacı ve süre sıfırlanır.
+    movesRef.current = 0;
+    setMoves(0);
+    setSolveMs(0);
+    levelStartRef.current = Date.now();
     if (markLost) {
       deductLifeForLossOnce();
       setLevelOutcome('lost');
@@ -266,6 +278,8 @@ export default function GameScreen() {
       setTubes(next);
       setPourKey((k) => k + 1);
       lastMoveRef.current = { from: selected, to: idx };
+      movesRef.current += 1;
+      setMoves(movesRef.current);
       setSelected(null);
       // Geçerli hamle: tek ses — kısa, yumuşak sıvı dökme efekti.
       playSound('pour');
@@ -308,6 +322,7 @@ export default function GameScreen() {
     playSound('win');
     livesDeductedForLossRef.current = false;
     setLevelOutcome('won');
+    setSolveMs(Math.max(0, Date.now() - levelStartRef.current));
     if (dailyMode) {
       // Günün bulmacası: seviye ilerlemesini ve completedLevels'ı değiştirmez.
       // Aynı gün için ödül yalnızca ilk çözümde verilir.
@@ -465,6 +480,10 @@ export default function GameScreen() {
     setUsedUndo(false);
     setStuckOpen(false);
     setWinOpen(false);
+    movesRef.current = 0;
+    setMoves(0);
+    setSolveMs(0);
+    levelStartRef.current = Date.now();
     triggerHaptic('medium');
     playSound('tap');
     pulseBoard();
@@ -542,6 +561,21 @@ export default function GameScreen() {
     }
     triggerHaptic('light');
     playSound('tap');
+  };
+
+  // Sonuç paylaşımı: hamle sayısı, süre ve App Store linki sistem paylaşım penceresine gider.
+  // Günlük modda başlıkta seviye yerine tarih anahtarı (YYYY-MM-DD) kullanılır.
+  const onShareResult = async () => {
+    const text = buildShareText({
+      lang,
+      level,
+      dailyDateKey: dailyMode ? dailyDateKey || localDateKey() : undefined,
+      moves,
+      durationMs: solveMs,
+    });
+    const outcome = await shareText(text);
+    if (outcome === 'copied') showToast(t(lang, 'shareCopied'));
+    triggerHaptic('light');
   };
 
   const onSelectLevel = (lvl: number) => {
@@ -876,10 +910,12 @@ export default function GameScreen() {
         doubled={doubled}
         showDouble={ENABLE_IAP_AND_ADS}
         onDouble={onDoubleReward}
+        onShare={onShareResult}
         onNext={onNextLevel}
         onRequestClose={onNextLevel}
         title={dailyMode ? t(lang, 'dailyPuzzleComplete') : t(lang, 'levelComplete')}
         nextLabel={dailyMode ? t(lang, 'close') : t(lang, 'nextLevel')}
+        shareLabel={t(lang, 'shareResult')}
         doubleLabel={t(lang, 'doubleWithAd')}
         noUndoLabel={t(lang, 'noUndoUsed')}
         pointsLabel={t(lang, 'points')}

@@ -122,6 +122,8 @@ export const STR: Dict = {
   reward: { tr: 'Ödül', en: 'Reward' },
   doubleWithAd: { tr: 'Reklam İzle 2x Altın', en: 'Watch Ad for 2x Gold' },
   nextLevel: { tr: 'Sonraki Bölüm', en: 'Next Level' },
+  shareResult: { tr: 'Sonucu Paylaş', en: 'Share Result' },
+  shareCopied: { tr: 'Sonuç kopyalandı', en: 'Result copied' },
   // lives modal
   lives: { tr: 'Canlar', en: 'Lives' },
   outOfLives: { tr: 'Canın kalmadı. Bekle veya doldur.', en: 'Out of lives. Wait or refill.' },
