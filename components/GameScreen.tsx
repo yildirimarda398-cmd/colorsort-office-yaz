@@ -32,6 +32,7 @@ import {
   isComplete,
   shuffleTubes,
 } from '../game/levelGenerator';
+import { dailyPuzzleFor, localDateKey } from '../game/dailyPuzzle';
 import {
   showRewardedAd,
   ENABLE_IAP_AND_ADS,
@@ -129,6 +130,9 @@ export default function GameScreen() {
   const [pourKey, setPourKey] = useState(0);
   const [toast, setToast] = useState('');
   const [hardMode, setHardMode] = useState(false);
+  // Günün bulmacası modu: normal seviye ilerlemesinden bağımsızdır.
+  const [dailyMode, setDailyMode] = useState(false);
+  const [dailyDateKey, setDailyDateKey] = useState('');
   const [levelOutcome, setLevelOutcome] = useState<'playing' | 'lost' | 'won'>('playing');
   const hasLostCurrentLevel = levelOutcome === 'lost';
   const livesDeductedForLossRef = useRef(false);
@@ -149,7 +153,11 @@ export default function GameScreen() {
     adSessionRef.current += 1;
     setStuckOpen(false);
     setSelected(null);
-    if (hardMode) {
+    if (dailyMode) {
+      // Deterministik: aynı yerel tarih anahtarı herkeste aynı tahtayı üretir.
+      setTubes(dailyPuzzleFor(dailyDateKey || localDateKey()));
+      setExtraTubes(0);
+    } else if (hardMode) {
       const next = generateLevel(Math.max(12, level + 10));
       setTubes([...next, []]);
       setExtraTubes(1);
@@ -171,7 +179,7 @@ export default function GameScreen() {
     }
     // Yeni deneme başladığında sonraki kayıp için sayaç sıfırlanır.
     livesDeductedForLossRef.current = false;
-  }, [level, hardMode]);
+  }, [level, hardMode, dailyMode, dailyDateKey]);
 
   useEffect(() => {
     resetCurrentLevel();
@@ -300,6 +308,26 @@ export default function GameScreen() {
     playSound('win');
     livesDeductedForLossRef.current = false;
     setLevelOutcome('won');
+    if (dailyMode) {
+      // Günün bulmacası: seviye ilerlemesini ve completedLevels'ı değiştirmez.
+      // Aynı gün için ödül yalnızca ilk çözümde verilir.
+      const doneKey = dailyDateKey || localDateKey();
+      const firstSolve = g.dailySolvedDate !== doneKey;
+      const base = 12;
+      const bonus = !usedUndo ? 3 : 0;
+      setRewardCoins(firstSolve ? base + bonus : 0);
+      setNoUndoBonus(firstSolve && bonus > 0);
+      setPointBase(firstSolve ? 20 : 0);
+      setPointBonus(0);
+      setPointTotal(firstSolve ? 20 : 0);
+      setWinOpen(true);
+      if (firstSolve) {
+        g.addCoins(base + bonus);
+        g.addLeagueCups(20);
+        g.markDailySolved(doneKey);
+      }
+      return;
+    }
     const firstClear = !g.completedLevels.includes(level);
     const basePts = hardMode ? 28 : 12;
     const bonusPts = firstClear && !usedUndo ? 5 : 0;
@@ -427,7 +455,7 @@ export default function GameScreen() {
   };
 
   const onEnterHardMode = () => {
-    if (hardMode) return;
+    if (hardMode || dailyMode) return;
     setHardMode(true);
     const next = generateLevel(Math.max(12, level + 10));
     setTubes([...next, []]);
@@ -482,8 +510,30 @@ export default function GameScreen() {
     setHardMode(true);
   };
 
+  // Günün bulmacasını başlat: yerel tarih anahtarı sabitlenir, tahta deterministik üretilir.
+  const startDaily = () => {
+    const key = localDateKey();
+    setSheet(null);
+    if (hardMode) setHardMode(false);
+    if (dailyMode && dailyDateKey === key) {
+      resetCurrentLevel();
+    } else {
+      setDailyDateKey(key);
+      setDailyMode(true);
+    }
+    triggerHaptic('light');
+    playSound('tap');
+  };
+
   const onNextLevel = () => {
     setWinOpen(false);
+    if (dailyMode) {
+      // Günlük moddan çık: normal seviyeye dön (seviye numarası değişmez).
+      setDailyMode(false);
+      triggerHaptic('light');
+      playSound('tap');
+      return;
+    }
     if (lives < 5) g.gainLife();
     if (hardMode) {
       setHardMode(false);
@@ -565,10 +615,15 @@ export default function GameScreen() {
       {/* Üst Bar */}
       <View style={styles.topBar}>
         <View style={styles.topLeft}>
-          <Text style={styles.levelText}>
-            {t(lang, 'level')} {level}
+          <Text style={styles.levelText} numberOfLines={1}>
+            {dailyMode ? t(lang, 'dailyPuzzle') : `${t(lang, 'level')} ${level}`}
           </Text>
           {hardMode && <Text style={styles.hardBadge}>HARD</Text>}
+          {dailyMode && (
+            <Text style={[styles.hardBadge, styles.dailyBadge]} numberOfLines={1}>
+              {dailyDateKey || localDateKey()}
+            </Text>
+          )}
         </View>
         <Pressable
           style={[styles.livesWrap, { backgroundColor: theme.panel, borderColor: theme.border }]}
@@ -665,14 +720,14 @@ export default function GameScreen() {
           onPress={onAddTube}
         />
         <Pressable
-          disabled={hardMode}
+          disabled={hardMode || dailyMode}
           onPress={onEnterHardMode}
           style={({ pressed }) => [
             styles.jokerBtn,
             {
               backgroundColor: theme.panel,
               borderColor: theme.border,
-              opacity: hardMode ? 0.5 : 1,
+              opacity: hardMode || dailyMode ? 0.5 : 1,
               transform: [{ scale: pressed ? 0.96 : 1 }],
             },
           ]}
@@ -707,7 +762,7 @@ export default function GameScreen() {
         <LevelMap onSelect={onSelectLevel} />
       </BottomSheet>
       <BottomSheet visible={sheet === 'rewards'} onClose={() => setSheet(null)} title={t(lang, 'dailyLogin')}>
-        <RewardsSheet onPlayHard={startHardLevel} />
+        <RewardsSheet onPlayHard={startHardLevel} onPlayDaily={startDaily} />
       </BottomSheet>
       <BottomSheet visible={sheet === 'quests'} onClose={() => setSheet(null)} title={t(lang, 'dailyQuests')}>
         <QuestsSheet />
@@ -823,8 +878,8 @@ export default function GameScreen() {
         onDouble={onDoubleReward}
         onNext={onNextLevel}
         onRequestClose={onNextLevel}
-        title={t(lang, 'levelComplete')}
-        nextLabel={t(lang, 'nextLevel')}
+        title={dailyMode ? t(lang, 'dailyPuzzleComplete') : t(lang, 'levelComplete')}
+        nextLabel={dailyMode ? t(lang, 'close') : t(lang, 'nextLevel')}
         doubleLabel={t(lang, 'doubleWithAd')}
         noUndoLabel={t(lang, 'noUndoUsed')}
         pointsLabel={t(lang, 'points')}
@@ -898,6 +953,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     overflow: 'hidden',
   },
+  dailyBadge: { backgroundColor: '#0EA5E9' },
   livesWrap: {
     flexDirection: 'row',
     gap: 3,

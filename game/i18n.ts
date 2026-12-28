@@ -31,6 +31,15 @@ export const STR: Dict = {
   dailyRewardSub: { tr: 'Günlük özel bulmaca. Tek şans, büyük ödül.', en: 'Daily special puzzle. One shot, big reward.' },
   playDaily: { tr: 'Zor Bölümü Oyna', en: 'Play Hard Level' },
   dailyDone: { tr: 'Bugün tamamdır', en: 'Done for today' },
+  // günün bulmacası
+  dailyPuzzle: { tr: 'Günün Bulmacası', en: 'Daily Puzzle' },
+  dailyPuzzleSub: {
+    tr: 'Herkes için aynı bulmaca, her gün yerel tarihe göre yenilenir.',
+    en: 'The same puzzle for everyone, refreshed daily by your local date.',
+  },
+  playDailyPuzzle: { tr: 'Günün Bulmacasını Oyna', en: 'Play Daily Puzzle' },
+  dailyPuzzleDone: { tr: 'Bugün çözüldü', en: 'Solved today' },
+  dailyPuzzleComplete: { tr: 'Günün Bulmacası Tamam!', en: 'Daily Puzzle Complete!' },
   themeUnlocked: { tr: 'Obsidyen teması açıldı!', en: 'Obsidian theme unlocked!' },
   // quests
   dailyQuests: { tr: 'Günlük Görevler', en: 'Daily Quests' },

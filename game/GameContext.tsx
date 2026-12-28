@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { AppState } from 'react-native';
 import * as store from './storage';
+import { localDateKey } from './date';
 import { initAds } from './adService';
 import { setSoundEnabled as applySoundEnabled } from './soundService';
 import type { Lang } from './i18n';
@@ -44,6 +45,8 @@ export interface GameContextValue {
   soundEnabled: boolean;
   league: LeagueState;
   dailyHardDone: boolean;
+  /** Günün bulmacasının çözüldüğü yerel gün (YYYY-MM-DD); boşsa hiç çözülmemiş. */
+  dailySolvedDate: string;
   loginStreak: number;
   loginLast: string;
   lang: Lang;
@@ -65,6 +68,8 @@ export interface GameContextValue {
   setSoundEnabled: (v: boolean) => void;
   addLeagueCups: (n: number) => void;
   markDailyHardDone: () => void;
+  /** Günün bulmacası çözüldü olarak işaretlenir (varsayılan: bugünün yerel tarihi). */
+  markDailySolved: (dateKey?: string) => void;
   markPowerupUsed: (key: string) => void;
   markUndoUsed: (key: string) => void;
   completeNoUndoLevel: (lvl: number) => void;
@@ -100,6 +105,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(true);
   const [league, setLeague] = useState<LeagueState>(DEFAULT_LEAGUE);
   const [dailyHardDone, setDailyHardDone] = useState<boolean>(false);
+  const [dailyHardDate, setDailyHardDate] = useState<string>('');
+  const [dailySolvedDate, setDailySolvedDate] = useState<string>('');
   const [loginStreak, setLoginStreak] = useState<number>(0);
   const [loginLast, setLoginLast] = useState<string>('');
   const [lang, setLangState] = useState<Lang>('tr');
@@ -128,7 +135,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setSoundEnabledState(saved.soundEnabled !== false);
       applySoundEnabled(saved.soundEnabled !== false);
       setLeague(saved.league);
-      setDailyHardDone(saved.dailyHardDone);
+      // Günün Zor Bölümü yalnızca aynı yerel günde tamamlanmış sayılır.
+      setDailyHardDate(saved.dailyHardDate);
+      setDailyHardDone(saved.dailyHardDate !== '' && saved.dailyHardDate === localDateKey());
+      setDailySolvedDate(saved.dailySolvedDate);
       setLoginStreak(saved.loginStreak);
       setLoginLast(saved.loginLast);
       loginRef.current = { streak: saved.loginStreak, last: saved.loginLast };
@@ -181,6 +191,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       loginStreak,
       loginLast,
       dailyHardDone,
+      dailyHardDate,
+      dailySolvedDate,
       quests,
       league,
     });
@@ -200,6 +212,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     loginStreak,
     loginLast,
     dailyHardDone,
+    dailyHardDate,
+    dailySolvedDate,
     quests,
     league,
   ]);
@@ -393,8 +407,34 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const markDailyHardDone = useCallback(() => {
+    setDailyHardDate(localDateKey());
     setDailyHardDone(true);
   }, []);
+
+  const markDailySolved = useCallback((dateKey?: string) => {
+    const key = typeof dateKey === 'string' && dateKey ? dateKey : localDateKey();
+    setDailySolvedDate(key);
+  }, []);
+
+  // Gün değişince (gece yarısı / uygulama ertesi gün öne gelince) günlük zor bölüm kilidi açılır.
+  useEffect(() => {
+    if (!hydrated) return;
+    const checkDay = () => {
+      const today = localDateKey();
+      if (dailyHardDone && dailyHardDate !== today) {
+        setDailyHardDone(false);
+        setDailyHardDate(today);
+      }
+    };
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') checkDay();
+    });
+    const id = setInterval(checkDay, 30000);
+    return () => {
+      sub.remove();
+      clearInterval(id);
+    };
+  }, [hydrated, dailyHardDone, dailyHardDate]);
 
   const markPowerupUsed = useCallback((_key: string) => {}, []);
   const markUndoUsed = useCallback((_key: string) => {}, []);
@@ -454,6 +494,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     applySoundEnabled(true);
     setLeague(DEFAULT_LEAGUE);
     setDailyHardDone(false);
+    setDailyHardDate('');
+    setDailySolvedDate('');
     loginRef.current = { streak: 0, last: '' };
     setLoginStreak(0);
     setLoginLast('');
@@ -475,6 +517,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       soundEnabled,
       league,
       dailyHardDone,
+      dailySolvedDate,
       loginStreak,
       loginLast,
       lang,
@@ -496,6 +539,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setSoundEnabled,
       addLeagueCups,
       markDailyHardDone,
+      markDailySolved,
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,
@@ -516,6 +560,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       soundEnabled,
       league,
       dailyHardDone,
+      dailySolvedDate,
       loginStreak,
       loginLast,
       lang,
@@ -537,6 +582,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setSoundEnabled,
       addLeagueCups,
       markDailyHardDone,
+      markDailySolved,
       markPowerupUsed,
       markUndoUsed,
       completeNoUndoLevel,

@@ -5,6 +5,25 @@ export interface LevelConfig {
   extraEmpty: number;
 }
 
+/** Deterministik üretim için rastgele sayı kaynağı: [0, 1) aralığında değer döndürür. */
+export type Rng = () => number;
+
+/** Rastgele kaynağın ürettiği değeri güvenli [0, 1) aralığına sıkıştırır. */
+function makeRand(rng: Rng): Rng {
+  return () => {
+    const v = rng();
+    return Number.isFinite(v) ? Math.min(0.999999999, Math.max(0, v)) : 0;
+  };
+}
+
+function shuffleInPlace<T>(arr: T[], rand: Rng): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 // Gradual ramp: every 2 levels early on, then slower. Caps out to keep boards fair.
 export function levelConfig(level: number): LevelConfig {
   let colorCount: number;
@@ -29,14 +48,21 @@ export function tubeCount(level: number): number {
 
 export const UNITS_PER_TUBE = 4;
 
-// Generates a solvable board by shuffling full color sets into tubes.
-// Any full-set shuffle is solvable: pouring in reverse (fill sorted tubes from
-// the empties) can always undo the shuffle, so the forward direction is solvable.
-export function generateLevel(level: number): number[][] {
-  const cfg = levelConfig(level);
-  const extraEmpty = cfg.extraEmpty;
+// Generates a board by shuffling full color sets into tubes plus empty tubes.
+// `rng` verilirse üretim tamamen deterministiktir (günlük bulmaca gibi aynı
+// girdinin herkeste aynı tahtayı üretmesi gereken yerlerde kullanılır).
+// Not: rastgele karıştırma tek başına çözülebilirliği garanti etmez; günlük
+// bulmacada aday tahta ayrıca `isBoardSolvable` ile doğrulanır.
+export function generateLevel(level: number, rng: Rng = Math.random): number[][] {
+  return generateBoard(levelConfig(level), rng);
+}
+
+/** Verilen renk/boş tüp sayısıyla rastgele (veya `rng` ile deterministik) tahta üretir. */
+export function generateBoard(config: LevelConfig, rng: Rng = Math.random): number[][] {
+  const extraEmpty = config.extraEmpty;
   const paletteSize = LIQUID_COLORS.length;
-  const colorCount = Math.min(cfg.colorCount, paletteSize);
+  const colorCount = Math.min(config.colorCount, paletteSize);
+  const rand = makeRand(rng);
 
   // Birbirine benzeyen renk çiftleri aynı bölümde birlikte seçilmesin:
   // sarı–koyu turuncu, kırmızı–pembe, mavi–turkuaz.
@@ -48,44 +74,45 @@ export function generateLevel(level: number): number[][] {
     6: [1],
     7: [2],
   };
-  const order = Array.from({ length: paletteSize }, (_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  const chosen: number[] = [];
-  for (const c of order) {
-    if (chosen.length >= colorCount) break;
-    if ((conflicts[c] ?? []).some((x) => chosen.includes(x))) continue;
-    chosen.push(c);
-  }
-  // Yüksek renk sayılarında zorunlu olarak kalanlardan tamamla.
-  for (const c of order) {
-    if (chosen.length >= colorCount) break;
-    if (!chosen.includes(c)) chosen.push(c);
-  }
 
-  const pool: number[] = [];
-  for (const c of chosen) {
-    for (let u = 0; u < UNITS_PER_TUBE; u++) pool.push(c);
-  }
-  // Fisher-Yates
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
+  let fallback: number[][] = [];
+  // Avoid trivially pre-solved tubes: reshuffle if any tube starts complete.
+  // Döngü (özyineleme yerine) deterministik rng ile de aynı sonucu verir.
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const order = shuffleInPlace(
+      Array.from({ length: paletteSize }, (_, i) => i),
+      rand
+    );
+    const chosen: number[] = [];
+    for (const c of order) {
+      if (chosen.length >= colorCount) break;
+      if ((conflicts[c] ?? []).some((x) => chosen.includes(x))) continue;
+      chosen.push(c);
+    }
+    // Yüksek renk sayılarında zorunlu olarak kalanlardan tamamla.
+    for (const c of order) {
+      if (chosen.length >= colorCount) break;
+      if (!chosen.includes(c)) chosen.push(c);
+    }
 
-  const tubes: number[][] = [];
-  for (let t = 0; t < colorCount; t++) {
-    tubes.push(pool.slice(t * UNITS_PER_TUBE, (t + 1) * UNITS_PER_TUBE));
-  }
-  for (let e = 0; e < extraEmpty; e++) tubes.push([]);
+    const pool: number[] = [];
+    for (const c of chosen) {
+      for (let u = 0; u < UNITS_PER_TUBE; u++) pool.push(c);
+    }
+    shuffleInPlace(pool, rand);
 
-  // Avoid trivially pre-solved tubes: reshuffle once if any tube starts complete.
-  if (tubes.some((t) => t.length === UNITS_PER_TUBE && isComplete(t))) {
-    return generateLevel(level);
+    const tubes: number[][] = [];
+    for (let t = 0; t < colorCount; t++) {
+      tubes.push(pool.slice(t * UNITS_PER_TUBE, (t + 1) * UNITS_PER_TUBE));
+    }
+    for (let e = 0; e < extraEmpty; e++) tubes.push([]);
+
+    fallback = tubes;
+    if (!tubes.some((t) => t.length === UNITS_PER_TUBE && isComplete(t))) {
+      return tubes;
+    }
   }
-  return tubes;
+  return fallback;
 }
 
 export function isComplete(tube: number[]): boolean {
@@ -134,7 +161,8 @@ export function topRun(tube: number[]): number {
 
 // Shuffle: rearrange liquids across unlocked, non-complete tubes so the board
 // stays winnable (total units stay the same, redistributed in runs).
-export function shuffleTubes(tubes: number[][]): number[][] {
+export function shuffleTubes(tubes: number[][], rng: Rng = Math.random): number[][] {
+  const rand = makeRand(rng);
   const movable = tubes
     .map((t, i) => ({ t, i }))
     .filter(({ t, i }) => !isComplete(t) || t.length === 0);
@@ -142,10 +170,7 @@ export function shuffleTubes(tubes: number[][]): number[][] {
   for (const { t } of movable) {
     for (const c of t) pool.push(c);
   }
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
+  shuffleInPlace(pool, rand);
   const result = tubes.map((t) => [...t]);
   let k = 0;
   for (const { i } of movable) {

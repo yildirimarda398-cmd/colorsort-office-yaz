@@ -1,23 +1,26 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { Gift, Lock, Zap, Check } from 'lucide-react-native';
+import { Gift, Lock, Zap, Check, Calendar } from 'lucide-react-native';
 import { useGame } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
+import { localDateKey } from '../../game/date';
 
 const DAY_REWARDS = [5, 8, 10, 12, 15, 20, 0]; // 7. gün Obsidian temasını açar
 
 interface Props {
   onPlayHard: () => void;
+  onPlayDaily: () => void;
 }
 
-export default function RewardsSheet({ onPlayHard }: Props) {
+export default function RewardsSheet({ onPlayHard, onPlayDaily }: Props) {
   const {
     lang,
     themeId,
     loginStreak,
     loginLast,
     dailyHardDone,
+    dailySolvedDate,
     bumpLoginStreak,
     addCoins,
     obsidianUnlocked,
@@ -102,6 +105,28 @@ export default function RewardsSheet({ onPlayHard }: Props) {
             : loginLast === today
             ? t(lang, 'tomorrow')
             : t(lang, 'claimed')}
+        </Text>
+      </Pressable>
+
+      <View style={[s.divider, { backgroundColor: theme.border }]} />
+      <Text style={s.sectionTitle}>{t(lang, 'dailyPuzzle')}</Text>
+      <Text style={s.sub}>
+        {t(lang, 'dailyPuzzleSub')} · {localDateKey()}
+      </Text>
+      <Pressable
+        disabled={dailySolvedDate === localDateKey()}
+        onPress={onPlayDaily}
+        style={({ pressed }) => [
+          s.cta,
+          dailySolvedDate === localDateKey() && { opacity: 0.45 },
+          dailySolvedDate !== localDateKey() && pressed && { transform: [{ scale: 0.97 }] },
+        ]}
+      >
+        <Calendar size={18} color="#0B1020" />
+        <Text style={s.ctaText}>
+          {dailySolvedDate === localDateKey()
+            ? t(lang, 'dailyPuzzleDone')
+            : t(lang, 'playDailyPuzzle')}
         </Text>
       </Pressable>
 

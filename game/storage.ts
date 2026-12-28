@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { localDateKey } from './date';
 
 /**
  * Tek kayıt dosyası: altın, bölüm, tema, can, lig, günlük seri, görevler, dil.
@@ -23,6 +24,10 @@ export interface SaveData {
   loginStreak: number;
   loginLast: string;
   dailyHardDone: boolean;
+  /** Günün Zor Bölümü'nün tamamlandığı yerel gün (YYYY-MM-DD). Boşsa hiç tamamlanmamış. */
+  dailyHardDate: string;
+  /** Günün bulmacasının çözüldüğü yerel gün (YYYY-MM-DD). Boşsa hiç çözülmemiş. */
+  dailySolvedDate: string;
   quests: { p1: number; p2: number; p3: number; c1: boolean; c2: boolean; c3: boolean };
   questsLast: string;
   league: { cups: number; tier: string; week: string };
@@ -64,6 +69,8 @@ export function defaultSave(): SaveData {
     loginStreak: 0,
     loginLast: '',
     dailyHardDone: false,
+    dailyHardDate: '',
+    dailySolvedDate: '',
     quests: { p1: 0, p2: 0, p3: 0, c1: false, c2: false, c3: false },
     questsLast: '',
     league: { cups: 0, tier: 'Bronz', week: 'Hafta 1' },
@@ -87,6 +94,14 @@ export function normalizeSave(raw: Partial<SaveData> | null | undefined): SaveDa
   if (obsidianUnlocked && !owned.includes('obsidian')) owned.push('obsidian');
   const questsRaw = (r.quests && typeof r.quests === 'object' ? r.quests : {}) as Record<string, unknown>;
   const leagueRaw = (r.league && typeof r.league === 'object' ? r.league : {}) as Record<string, unknown>;
+  // Günün Zor Bölümü tarihe bağlıdır: eski kayıtta yalnızca dailyHardDone varsa
+  // bugün tamamlanmış sayılır; ertesi gün otomatik sıfırlanır (eski kalıcı kilit hatası düzeltmesi).
+  const dailyHardDate =
+    typeof r.dailyHardDate === 'string' && r.dailyHardDate
+      ? r.dailyHardDate
+      : r.dailyHardDone === true
+      ? localDateKey()
+      : '';
   const themeId = typeof r.themeId === 'string' && r.themeId !== 'classic' ? r.themeId : d.themeId;
   return {
     lang: r.lang === 'en' ? 'en' : 'tr',
@@ -105,7 +120,9 @@ export function normalizeSave(raw: Partial<SaveData> | null | undefined): SaveDa
       : [],
     loginStreak: Math.min(7, num(r.loginStreak, d.loginStreak)),
     loginLast: typeof r.loginLast === 'string' ? r.loginLast : '',
-    dailyHardDone: r.dailyHardDone === true,
+    dailyHardDone: dailyHardDate !== '' && dailyHardDate === localDateKey(),
+    dailyHardDate,
+    dailySolvedDate: typeof r.dailySolvedDate === 'string' ? r.dailySolvedDate : '',
     quests: {
       p1: num(questsRaw.p1, 0),
       p2: num(questsRaw.p2, 0),
@@ -267,7 +284,11 @@ export const store = {
   getLoginLast: async () => (await loadSave()).loginLast,
   setLoginLast: (v: string) => saveAll({ loginLast: v }),
   getDailyHardDone: async () => (await loadSave()).dailyHardDone,
-  setDailyHardDone: (v: boolean) => saveAll({ dailyHardDone: v }),
+  setDailyHardDone: (v: boolean) => saveAll({ dailyHardDone: v, dailyHardDate: v ? localDateKey() : '' }),
+  getDailyHardDate: async () => (await loadSave()).dailyHardDate,
+  setDailyHardDate: (v: string) => saveAll({ dailyHardDate: v }),
+  getDailySolvedDate: async () => (await loadSave()).dailySolvedDate,
+  setDailySolvedDate: (v: string) => saveAll({ dailySolvedDate: v }),
   getQuests: async () => (await loadSave()).quests,
   setQuests: (v: SaveData['quests']) => saveAll({ quests: v }),
   getQuestsLast: async () => (await loadSave()).questsLast,
