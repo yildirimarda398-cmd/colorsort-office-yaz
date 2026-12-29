@@ -1,9 +1,10 @@
-name: Office 24/7 (dry-run)
+name: Office 24/7 (dry-run + live tick)
 
-# 7/24 izleme iskeleti: her 30 dakikada bir dry-run doğrulama + kuyruk planı + rakip senkronu + ofis durumu.
+# 7/24 ofis: her 30 dakikada bir dry-run doğrulama + kuyruk planı + rakip senkronu + ofis durumu +
+# canlı tick (URL kontrolü + yeni Reels/TikTok senaryosu & çekim taslağı) çalışır ve değişen
+# state.json / reports / renders dosyaları main dalına commit + push edilir.
 # GÜVENLİK: Bu workflow hiçbir dış DM / e-posta / API / mağaza yayını / reklam bütçesi çağrısı YAPMAZ.
 # Tüm scriptler varsayılan dry-run çalışır; --apply / --confirm-approval KULLANILMAZ.
-# Repoya commit/push yapılmaz; state.json yalnızca artifact olarak saklanır.
 
 on:
   schedule:
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: office-24-7
@@ -48,7 +49,10 @@ jobs:
       - name: 4) Ofis durumunu üret (office/state.json)
         run: node scripts/office-status.mjs
 
-      - name: 5) Dry-run / dış gönderim kapalı kontrolü
+      - name: 5) Canlı tick — URL kontrolü + yeni Reels/TikTok senaryosu + çekim taslağı (dry-run)
+        run: node scripts/live-office-tick.mjs
+
+      - name: 6) Dry-run / dış gönderim kapalı kontrolü
         run: |
           set -euo pipefail
           node -e "
@@ -69,13 +73,28 @@ jobs:
             echo "Uyarı: loglarda onaylı plan kaydı (dry_run:false) bulundu — dış gönderim yine de kapalı."
           fi
 
-      - name: 6) Ofis durumunu artifact olarak yükle
+      - name: 7) Ofis durumunu artifact olarak yükle
         uses: actions/upload-artifact@v4
         with:
           name: office-state-${{ github.run_number }}
           path: |
             office/state.json
             logs/*.jsonl
-            reports/weekly-300.md
+            reports/*.md
+            renders/captions/*
+            renders/raw/*
           retention-days: 14
           if-no-files-found: warn
+
+      - name: 8) Değişenleri main dalına commit + push (state.json, reports, renders, rotasyon)
+        run: |
+          set -euo pipefail
+          git config user.name "colorsort-office-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add office/state.json reports renders data/social_rotation.json
+          if git diff --cached --quiet; then
+            echo "Değişiklik yok — commit atlanıyor."
+            exit 0
+          fi
+          git commit -m "chore(office): 7/24 dry-run tick $(date -u +'%Y-%m-%dT%H:%MZ')"
+          git push origin HEAD:main
