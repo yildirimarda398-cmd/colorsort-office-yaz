@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-29T22:30:52.666Z",
+  "updated_at": "2026-12-29T23:30:19.632Z",
   "note": "Onay kuyruğu — dış DM/yayın/reklam bütçesi KAPALI. Yalnızca Selim Bey (gm-director) onaylar; onay dış gönderim yetkisi vermez.",
   "items": [
     {
@@ -56,7 +56,7 @@
       "created_at": "2026-12-29T18:55:17.477Z",
       "category": "social_scenario",
       "summary": "Reels/TikTok senaryosu yayın onayı — Bakır · Tema vitrini · 9:16/12 sn (renders/captions/scenario-2026-12-29.md; yayın kapalı, bütçe 0 TL).",
-      "confidence": 0.74,
+      "confidence": 0.7,
       "source_campaign": "colorsort_live_20261229_theme-showcase",
       "status": "PENDING",
       "notified": true,
