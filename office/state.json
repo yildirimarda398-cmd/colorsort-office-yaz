@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-29T18:01:58.893Z",
+  "generatedAt": "2026-12-29T18:07:05.977Z",
   "app": {
     "name": "Renk Sıralama / Color Sort Pro",
     "appStoreId": "6850831745",
@@ -99,8 +99,8 @@
       {
         "id": "APR-2026-12-29-scenario-satisfying-pour",
         "category": "social_scenario",
-        "summary": "Reels/TikTok senaryosu yayın onayı — Gece · Tatmin edici dökme (ASMR) · 9:16/12 sn (renders/captions/scenario-2026-12-29.md; yayın kapalı, bütçe 0 TL).",
-        "confidence": 0.8,
+        "summary": "Reels/TikTok senaryosu yayın onayı — Gece · Tatmin edici dökme (ASMR) · 9:16/12 sn (render yok, bütçe 0 TL kilitli).",
+        "confidence": 0.84,
         "source_campaign": "colorsort_live_20261229_satisfying-pour",
         "created_at": "2026-12-29T16:30:00.000Z",
         "notified": true
@@ -186,10 +186,7 @@
     "approvalsPending": 4,
     "approvalsPendingUnnotified": 0,
     "rulesReady": 3,
-    "rulesTotal": 3,
-    "liveTicks": 5,
-    "liveScenarios": 5,
-    "lastUrlCheckOk": true
+    "rulesTotal": 3
   },
   "departments": [
     {
@@ -692,22 +689,6 @@
   ],
   "recentLogs": [
     {
-      "ts": "2026-12-29T18:01:59.055Z",
-      "agent": "hook-ugc-variant",
-      "action": "scenario_generated",
-      "note": "Yeni Reels/TikTok senaryosu: Gece / Tatmin edici dökme (ASMR) → renders/captions/scenario-2026-12-29.md + renders/raw/shotlist-2026-12-29.md (yayın kapalı, dry-run)",
-      "dry_run": true,
-      "simulated": false
-    },
-    {
-      "ts": "2026-12-29T18:01:59.055Z",
-      "agent": "social-manager",
-      "action": "live_tick",
-      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Gece · bütçe 0 TL kilitli",
-      "dry_run": true,
-      "simulated": false
-    },
-    {
       "ts": "2026-12-28T14:20:00Z",
       "agent": "follow-up-tracker",
       "action": "followup_due",
@@ -747,37 +728,5 @@
       "dry_run": true,
       "simulated": true
     }
-  ],
-  "liveTick": {
-    "ts": "2026-12-29T18:01:59.055Z",
-    "tick": 5,
-    "dryRun": true,
-    "externalSending": false,
-    "urlChecks": [
-      {
-        "url": "https://fithesap.vercel.app",
-        "ok": true,
-        "status": 200,
-        "ms": 262,
-        "error": null
-      },
-      {
-        "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
-        "ok": true,
-        "status": 200,
-        "ms": 179,
-        "error": null
-      }
-    ],
-    "priceCheckOk": false,
-    "theme": "Gece",
-    "hook": "satisfying-pour",
-    "hookTitle": "Tatmin edici dökme (ASMR)",
-    "sourceCampaign": "colorsort_live_20261229_satisfying-pour",
-    "confidence": 0.8,
-    "scenarioFile": "renders/captions/scenario-2026-12-29.md",
-    "shotFile": "renders/raw/shotlist-2026-12-29.md",
-    "plannedOutput": "renders/ready/reels_night_satisfying-pour.mp4",
-    "report": "reports/live-office-tick.md"
-  }
+  ]
 }

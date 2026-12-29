@@ -143,6 +143,7 @@
         requiredDraftFields: ['source_campaign', 'confidence'],
         owner: 'Tarık Bey (compliance-manager) & Umut (inbox-router)',
       },
+      approvals: { total: 0, pending: 0, pendingUnnotified: 0, approved: 0, rejected: 0, items: [] },
       queue: { total: 300, queued: 288, contacted: 12, replied: 0, skipped: 0, dailyLimit: 25 },
       stats: {
         departments: 6,
@@ -326,6 +327,13 @@
     $('stat-sim').textContent = `simüle: ${(s.simulatedLogs ?? 0) + simulatedCount}`;
     $('stat-intel').textContent = `${s.competitorObservations ?? 0} / ${s.playbookActions ?? 0}`;
     $('stat-rules').textContent = `${s.rulesReady ?? 3}/${s.rulesTotal ?? 3}`;
+    const ap = state.approvals || {};
+    const apPending = ap.pending ?? 0;
+    $('stat-approvals').textContent = apPending;
+    $('stat-approvals-sub').textContent = `PENDING · bildirilmemiş ${ap.pendingUnnotified ?? 0}`;
+    $('approval-chip-count').textContent = String(apPending);
+    $('approval-count-badge').textContent = String(apPending);
+    $('approval-count-badge').className = 'pending-badge' + (apPending === 0 ? ' zero' : '');
     const gen = state.generatedAt ? new Date(state.generatedAt).toLocaleString('tr-TR') : '—';
     $('generated-at').textContent =
       `Durum: ${gen}${state.fallback ? ' (state.json okunamadı — yerleşik yedek veri)' : ''}` +
@@ -417,6 +425,26 @@
       .join('');
   }
 
+  function renderApprovals() {
+    const ul = $('approval-list');
+    const ap = state.approvals || {};
+    const items = ap.items || [];
+    if (!items.length) {
+      ul.innerHTML = '<li class="log-empty">Bekleyen onay yok — kuyruk temiz.</li>';
+      return;
+    }
+    ul.innerHTML = items
+      .slice()
+      .reverse()
+      .map((i) => {
+        const meta = [i.id, i.confidence != null ? `conf ${i.confidence}` : null, i.source_campaign, i.notified ? 'bildirildi' : 'bildirilmedi']
+          .filter(Boolean)
+          .join(' · ');
+        return `<li><span class="ap-meta">${escapeHtml(meta)}</span><span class="ap-cat">${escapeHtml(i.category || 'genel')}</span>${escapeHtml(i.summary || '')}</li>`;
+      })
+      .join('');
+  }
+
   function renderDmRules() {
     const dm = state.dmSafety || {};
     const fields = (dm.requiredDraftFields || ['source_campaign', 'confidence']).map((f) => `<code>${escapeHtml(f)}</code>`).join(' + ');
@@ -478,6 +506,7 @@
     renderStats();
     renderRooms();
     renderLogs();
+    renderApprovals();
     renderDmRules();
     renderPanel();
   }

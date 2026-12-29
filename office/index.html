@@ -17,6 +17,7 @@
     </div>
     <div class="topbar-right">
       <span class="chip chip-warn" id="dryrun-badge" title="Gerçek DM/API/e-posta/reklam bütçesi gönderimi kapalıdır">🛡 Dry-run · Dış gönderim KAPALI</span>
+      <span class="chip chip-approval" id="approval-chip" title="data/approvals_queue.json içindeki PENDING onay sayısı">⏳ Bekleyen onay: <strong id="approval-chip-count">0</strong></span>
       <button class="btn btn-gold" id="btn-simulate" type="button">▶ Simüle Et</button>
       <button class="btn btn-ghost" id="btn-refresh" type="button">⟳ Şimdi Yenile</button>
       <span class="auto-refresh" id="auto-refresh" title="30 saniyede bir office/state.json yeniden okunur">30 sn otomatik · <span id="refresh-count">30</span>s</span>
@@ -82,6 +83,11 @@
       <div class="stat-value" id="stat-rules">—</div>
       <div class="stat-sub">İNSTA · TİKTOK · Algoritma</div>
     </div>
+    <div class="stat-card stat-approval">
+      <div class="stat-label">Bekleyen Onay</div>
+      <div class="stat-value gold" id="stat-approvals">—</div>
+      <div class="stat-sub" id="stat-approvals-sub">PENDING · onay kuyruğu</div>
+    </div>
   </section>
 
   <main class="office-layout">
@@ -95,6 +101,10 @@
       <div class="panel">
         <h2>Son Loglar</h2>
         <ul class="log-list" id="recent-logs"></ul>
+      </div>
+      <div class="panel">
+        <h2>Onay Kuyruğu <span class="pending-badge" id="approval-count-badge">0</span></h2>
+        <ul class="approval-list" id="approval-list"></ul>
       </div>
       <div class="panel">
         <h2>DM Güvenlik & Onay Kuyruğu</h2>
