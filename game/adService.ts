@@ -655,8 +655,8 @@ export interface IapPack {
 }
 
 export const REMOVE_ADS_PRODUCT_ID = 'com.colorsortpro.remove_ads';
-export const REMOVE_ADS_PRICE = '59,99 TL';
-export const REMOVE_ADS_PRICE_EN = '₺59.99';
+export const REMOVE_ADS_PRICE = '99,99 TL';
+export const REMOVE_ADS_PRICE_EN = '₺99.99';
 
 /** Reklamları Kaldır fiyatının dile göre gösterimi (StoreKit bağlanınca yerelleştirilmiş fiyatla değiştirilmeli). */
 export function getRemoveAdsPrice(lang: 'tr' | 'en'): string {
