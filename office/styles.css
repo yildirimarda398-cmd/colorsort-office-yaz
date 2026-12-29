@@ -138,15 +138,41 @@ code {
   background: var(--gold); color: var(--bg); vertical-align: middle;
 }
 .pending-badge.zero { background: rgba(255, 255, 255, 0.1); color: var(--muted); }
-.approval-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow: auto; }
-.approval-list li {
-  border-left: 2px solid var(--amber); padding: 4px 0 4px 8px; font-size: 11.5px; line-height: 1.4; color: var(--dim);
+.approval-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; }
+.approval-list li.ap-item {
+  border-left: 2px solid var(--amber); padding: 6px 0 7px 8px; font-size: 11.5px; line-height: 1.4; color: var(--dim);
+  display: flex; flex-direction: column; gap: 5px;
 }
+.approval-list li.ap-item.approved { border-left-color: var(--green); }
+.approval-list li.ap-item.rejected { border-left-color: var(--red); opacity: 0.85; }
 .approval-list .ap-meta { display: block; color: var(--muted); font-size: 10.5px; margin-bottom: 2px; }
 .approval-list .ap-cat {
   display: inline-block; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
   color: var(--gold-light); border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 5px; padding: 0 5px; margin-right: 4px;
 }
+.ap-summary { word-break: break-word; }
+.ap-btns { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+.btn-approve, .btn-reject {
+  border: 0; border-radius: 9px; padding: 6px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  transition: filter 0.12s ease, transform 0.08s ease;
+}
+.btn-approve { background: linear-gradient(135deg, #4ade80, #22c55e); color: #06281a; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25); }
+.btn-reject { background: linear-gradient(135deg, #f87171, #ef4444); color: #2a0707; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.22); }
+.btn-approve:hover, .btn-reject:hover { filter: brightness(1.06); }
+.btn-approve:active, .btn-reject:active { transform: translateY(1px); }
+.ap-status-badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.3px;
+  padding: 3px 9px; border-radius: 999px; border: 1px solid transparent;
+}
+.ap-status-badge.ap-pending { color: #fde68a; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.5); }
+.ap-status-badge.ap-approved { color: #86efac; background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.55); }
+.ap-status-badge.ap-rejected { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.55); }
+.approval-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.btn-sm { padding: 7px 10px; font-size: 11.5px; border-radius: 9px; }
+.approval-status { margin-top: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+.approval-status.ok { color: #86efac; }
+.approval-status.warn { color: #fcd34d; }
+.approval-status.err { color: #fca5a5; }
 .stat-card {
   background: linear-gradient(180deg, rgba(19, 26, 48, 0.95), rgba(13, 20, 40, 0.95));
   border: 1px solid var(--border);

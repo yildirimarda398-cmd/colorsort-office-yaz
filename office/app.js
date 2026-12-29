@@ -425,6 +425,64 @@
       .join('');
   }
 
+  // ---------------------------------------------------------------------------
+  // Onay kuyruğu: Onayla / Reddet (localStorage + opsiyonel /api/approvals + JSON dışa aktarma)
+  // Dış DM/yayın/reklam bütçesi kilitlerine DOKUNMAZ; yalnızca kuyruk kaydının durumunu değiştirir.
+  // ---------------------------------------------------------------------------
+  const APPROVER = 'Arda';
+  const APPROVALS_LS_KEY = 'colorsort_approvals_v1';
+  let baseQueue = null; // data/approvals_queue.json tam kopyası (varsa)
+  let apiAvailable = null;
+
+  function getOverrides() {
+    try {
+      const raw = localStorage.getItem(APPROVALS_LS_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      return obj && typeof obj === 'object' ? obj : {};
+    } catch {
+      return {};
+    }
+  }
+  function setOverrides(obj) {
+    try {
+      localStorage.setItem(APPROVALS_LS_KEY, JSON.stringify(obj));
+    } catch {
+      /* localStorage kapalıysa sessizce devam */
+    }
+  }
+  function saveOverride(update) {
+    const o = getOverrides();
+    o[update.id] = update;
+    setOverrides(o);
+  }
+
+  // localStorage'daki kararları state.approvals.items üzerine uygula ve sayıları yeniden hesapla
+  function applyApprovalsState() {
+    if (!state) return;
+    state.approvals = state.approvals || { total: 0, pending: 0, pendingUnnotified: 0, approved: 0, rejected: 0, items: [] };
+    const ap = state.approvals;
+    const items = (ap.items || []).map((i) => ({ ...i, status: i.status || 'PENDING' }));
+    const ov = getOverrides();
+    for (const it of items) {
+      const u = ov[it.id];
+      if (u && (u.status === 'APPROVED' || u.status === 'REJECTED')) {
+        it.status = u.status;
+        it.approved_by = u.approved_by || APPROVER;
+        it.approved_at = u.approved_at || null;
+      }
+    }
+    ap.items = items;
+    if (items.length) {
+      ap.pending = items.filter((i) => i.status === 'PENDING').length;
+      ap.approved = items.filter((i) => i.status === 'APPROVED').length;
+      ap.rejected = items.filter((i) => i.status === 'REJECTED').length;
+      ap.pendingUnnotified = items.filter((i) => i.status === 'PENDING' && i.notified === false).length;
+    }
+    state.stats = state.stats || {};
+    state.stats.approvalsPending = ap.pending;
+    state.stats.approvalsPendingUnnotified = ap.pendingUnnotified;
+  }
+
   function renderApprovals() {
     const ul = $('approval-list');
     const ap = state.approvals || {};
@@ -433,6 +491,23 @@
       ul.innerHTML = '<li class="log-empty">Bekleyen onay yok — kuyruk temiz.</li>';
       return;
     }
+    const statusBadge = (i) => {
+      if (i.status === 'APPROVED') {
+        const who = [i.approved_by || APPROVER, i.approved_at ? new Date(i.approved_at).toLocaleString('tr-TR') : null].filter(Boolean).join(' · ');
+        return `<span class="ap-status-badge ap-approved" title="${escapeHtml(who)}">✅ ONAYLANDI${i.approved_by ? ' · ' + escapeHtml(i.approved_by) : ''}</span>`;
+      }
+      if (i.status === 'REJECTED') {
+        const who = [i.approved_by || APPROVER, i.approved_at ? new Date(i.approved_at).toLocaleString('tr-TR') : null].filter(Boolean).join(' · ');
+        return `<span class="ap-status-badge ap-rejected" title="${escapeHtml(who)}">⛔ REDDEDİLDİ${i.approved_by ? ' · ' + escapeHtml(i.approved_by) : ''}</span>`;
+      }
+      return (
+        `<span class="ap-status-badge ap-pending">⏳ PENDING</span>` +
+        `<span class="ap-btns">` +
+        `<button class="btn-approve" type="button" data-decision="APPROVED" data-id="${escapeHtml(i.id)}">✓ Onayla</button>` +
+        `<button class="btn-reject" type="button" data-decision="REJECTED" data-id="${escapeHtml(i.id)}">✕ Reddet</button>` +
+        `</span>`
+      );
+    };
     ul.innerHTML = items
       .slice()
       .reverse()
@@ -440,9 +515,162 @@
         const meta = [i.id, i.confidence != null ? `conf ${i.confidence}` : null, i.source_campaign, i.notified ? 'bildirildi' : 'bildirilmedi']
           .filter(Boolean)
           .join(' · ');
-        return `<li><span class="ap-meta">${escapeHtml(meta)}</span><span class="ap-cat">${escapeHtml(i.category || 'genel')}</span>${escapeHtml(i.summary || '')}</li>`;
+        const cls = i.status === 'APPROVED' ? 'approved' : i.status === 'REJECTED' ? 'rejected' : 'pending';
+        return (
+          `<li class="ap-item ${cls}">` +
+          `<span class="ap-meta">${escapeHtml(meta)}</span>` +
+          `<span class="ap-summary"><span class="ap-cat">${escapeHtml(i.category || 'genel')}</span>${escapeHtml(i.summary || '')}</span>` +
+          `<div class="ap-btns-row" style="display:flex;justify-content:flex-end">${statusBadge(i)}</div>` +
+          `</li>`
+        );
       })
       .join('');
+    ul.querySelectorAll('button[data-decision]').forEach((btn) => {
+      btn.addEventListener('click', () => handleDecision(btn.dataset.id, btn.dataset.decision));
+    });
+  }
+
+  function setApprovalStatus(text, kind) {
+    const el = $('approval-status');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'approval-status' + (kind ? ' ' + kind : '');
+  }
+
+  function handleDecision(id, status) {
+    if (status !== 'APPROVED' && status !== 'REJECTED') return;
+    const ap = state.approvals || {};
+    const item = (ap.items || []).find((i) => i.id === id);
+    if (!item || item.status !== 'PENDING') return;
+    // Sadece kuyruk durumu değişir; dış DM/yayın/reklam bütçesi kilitleri aynen korunur.
+    const update = {
+      id,
+      status,
+      approved_by: APPROVER,
+      approved_at: new Date().toISOString(),
+    };
+    item.status = status;
+    item.approved_by = update.approved_by;
+    item.approved_at = update.approved_at;
+    saveOverride(update);
+    applyApprovalsState();
+
+    const logMsg = status === 'APPROVED' ? `Onay kuyruğu: ${id} → APPROVED (${APPROVER})` : `Onay kuyruğu: ${id} → REJECTED (${APPROVER})`;
+    state.recentLogs = [
+      {
+        ts: update.approved_at,
+        agent: 'gm-director',
+        action: status === 'APPROVED' ? 'approval_approved' : 'approval_rejected',
+        note: `${logMsg} — dış DM/yayın/bütçe kilitleri değişmedi (0 TL, kapalı).`,
+        dry_run: true,
+        simulated: false,
+      },
+      ...(state.recentLogs || []),
+    ].slice(0, 30);
+    renderAll();
+
+    setApprovalStatus(`${id}: ${status} olarak kaydedildi (localStorage). GitHub'a yazmak için JSON'u indir/kopyala veya /api/approvals bağla.`, 'warn');
+
+    // Opsiyonel Vercel serverless endpoint: POST /api/approvals → GitHub API ile data/approvals_queue.json commit'ler
+    if (apiAvailable !== false && location.protocol.startsWith('http')) {
+      fetch('/api/approvals', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(update),
+      })
+        .then(async (res) => {
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data && data.ok) {
+            apiAvailable = true;
+            setApprovalStatus(`${id}: ${status} — GitHub'a da işlendi (${data.commit ? 'commit ' + String(data.commit).slice(0, 7) : 'API OK'}).`, 'ok');
+          } else if (res.status === 404 || res.status === 405 || (data && data.error === 'not_configured')) {
+            apiAvailable = false;
+            setApprovalStatus(`${id}: ${status} yerel kaydedildi (localStorage). API bağlı değil — "approvals_queue.json İndir" ile dosyayı güncelleyip commit'le.`, 'warn');
+          } else {
+            setApprovalStatus(`${id}: ${status} yerel kaydedildi; API yanıtı: ${(data && data.error) || res.status}. JSON'u indir/kopyala.`, 'warn');
+          }
+        })
+        .catch(() => {
+          apiAvailable = false;
+          setApprovalStatus(`${id}: ${status} yerel kaydedildi (localStorage). API erişilemedi — JSON'u indir/kopyala.`, 'warn');
+        });
+    }
+  }
+
+  async function loadBaseQueue() {
+    try {
+      const res = await fetch('../data/approvals_queue.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      baseQueue = Array.isArray(j) ? { version: 1, items: j } : j;
+      if (!Array.isArray(baseQueue.items)) baseQueue.items = [];
+    } catch {
+      baseQueue = null;
+    }
+  }
+
+  function buildExportQueueJson() {
+    const ov = getOverrides();
+    const base = baseQueue
+      ? { version: baseQueue.version || 1, items: (baseQueue.items || []).map((i) => ({ ...i })) }
+      : { version: 1, items: ((state && state.approvals && state.approvals.items) || []).map((i) => ({ ...i })) };
+    const seen = new Set();
+    for (const it of base.items) {
+      seen.add(it.id);
+      const u = ov[it.id];
+      if (u && (u.status === 'APPROVED' || u.status === 'REJECTED')) {
+        it.status = u.status;
+        it.approved_by = u.approved_by || APPROVER;
+        it.approved_at = u.approved_at || null;
+      }
+    }
+    for (const [id, u] of Object.entries(ov)) {
+      if (seen.has(id)) continue;
+      base.items.push({ id, status: u.status, approved_by: u.approved_by || APPROVER, approved_at: u.approved_at || null, source: 'local-override' });
+    }
+    base.updated_at = new Date().toISOString();
+    base.note = base.note || 'Onay kuyruğu — dış DM/yayın/reklam bütçesi KAPALI. Yalnızca Selim Bey (gm-director) onaylar; onay dış gönderim yetkisi vermez.';
+    return JSON.stringify(base, null, 2) + '\n';
+  }
+
+  async function copyExportJson() {
+    const text = buildExportQueueJson();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('clipboard yok');
+      }
+      setApprovalStatus('approvals_queue.json içeriği panoya kopyalandı — data/approvals_queue.json olarak commit edilebilir.', 'ok');
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        setApprovalStatus('approvals_queue.json içeriği panoya kopyalandı.', 'ok');
+      } catch {
+        setApprovalStatus('Panoya kopyalanamadı — "approvals_queue.json İndir" butonunu kullan.', 'err');
+      }
+    }
+  }
+
+  function downloadExportJson() {
+    const text = buildExportQueueJson();
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'approvals_queue.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setApprovalStatus('approvals_queue.json indirildi — data/approvals_queue.json üzerine yazıp commit edebilirsin.', 'ok');
   }
 
   function renderDmRules() {
@@ -622,6 +850,7 @@
     }
     if (manual) simulatedCount = 0;
     refreshCount = AUTO_REFRESH_SEC;
+    applyApprovalsState();
     if (selectedId && !findPerson(selectedId)) selectedId = null;
     loading = false;
     if (manual) $('btn-refresh').disabled = false;
@@ -641,11 +870,13 @@
   $('btn-simulate').addEventListener('click', simulate);
   $('btn-refresh').addEventListener('click', () => loadState(true));
   $('btn-killswitch').addEventListener('click', toggleKillSwitch);
+  $('btn-approvals-copy').addEventListener('click', copyExportJson);
+  $('btn-approvals-download').addEventListener('click', downloadExportJson);
   $('gm-card').addEventListener('click', (e) => {
     if (e.target.closest('#killswitch')) return;
     if (state && state.gm) selectAgent(state.gm.id);
   });
 
   setInterval(tickRefresh, 1000);
-  loadState(true);
+  loadBaseQueue().then(() => loadState(true));
 })();

@@ -168,14 +168,17 @@ const approvals = {
   approved: approvalItems.filter((i) => i.status === 'APPROVED').length,
   rejected: approvalItems.filter((i) => i.status === 'REJECTED').length,
   queueFile: 'data/approvals_queue.json',
-  items: pendingApprovals.slice(-10).map((i) => ({
+  items: approvalItems.slice(-20).map((i) => ({
     id: i.id,
     category: i.category,
     summary: i.summary,
     confidence: i.confidence,
     source_campaign: i.source_campaign,
     created_at: i.created_at,
+    status: i.status,
     notified: !!i.notified,
+    approved_by: i.approved_by || null,
+    approved_at: i.approved_at || null,
   })),
 };
 

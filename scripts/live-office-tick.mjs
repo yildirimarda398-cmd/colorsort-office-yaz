@@ -390,14 +390,17 @@ async function main() {
     approved: queue.items.filter((i) => i.status === 'APPROVED').length,
     rejected: queue.items.filter((i) => i.status === 'REJECTED').length,
     queueFile,
-    items: qPending.slice(-10).map((i) => ({
+    items: queue.items.slice(-20).map((i) => ({
       id: i.id,
       category: i.category,
       summary: i.summary,
       confidence: i.confidence,
       source_campaign: i.source_campaign,
       created_at: i.created_at,
+      status: i.status,
       notified: !!i.notified,
+      approved_by: i.approved_by || null,
+      approved_at: i.approved_at || null,
     })),
   };
 
