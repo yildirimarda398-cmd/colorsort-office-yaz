@@ -1,0 +1,16 @@
+[2026-12-29T17:31:05.911Z] channel=log reason=token yok pending=3
+  🔔 Renk Sıralama — Onay Kuyruğu: 3 yeni PENDING kayıt
+  1) [APR-2026-12-29-001] (dm_draft) Mikro-influencer iş birliği DM taslağı (Zeynep) — hata/iade/ödeme/iş birliği kuralı gereği onay kuyruğunda; dış gönderim kapalı.
+     confidence: 0.72 · source_campaign: colorsort_outreach_20261229_reply
+  2) [APR-2026-12-29-002] (social_scenario) Reels/TikTok senaryosu yayın onayı — Gece · Tatmin edici dökme (ASMR) · 9:16/12 sn (render yok, bütçe 0 TL kilitli).
+     confidence: 0.84 · source_campaign: colorsort_live_20261229_satisfying-pour
+  3) [APR-2026-12-29-003] (playbook_action) Rakip gözlem obs-003 (Meta reklam hook) için playbook aksiyonu: "tek yanlış hamle" hook varyantı üretimi.
+     confidence: 0.68 · source_campaign: competitor_sync_20261229
+  
+  Dış DM/yayın/reklam bütçesi KAPALI (0 TL). Onay: Selim Bey (gm-director).
+[2026-12-29T17:32:05.012Z] channel=log reason=token yok pending=1
+  🔔 Renk Sıralama — Onay Kuyruğu: 1 yeni PENDING kayıt
+  1) [APR-2026-12-29-scenario-ugc-challenge] (social_scenario) Reels/TikTok senaryosu yayın onayı — Mermer · Arkadaş meydan okuması (UGC) · 9:16/12 sn (renders/captions/scenario-2026-12-29.md; yayın kapalı, bütçe 0 TL).
+     confidence: 0.83 · source_campaign: colorsort_live_20261229_ugc-challenge
+  
+  Dış DM/yayın/reklam bütçesi KAPALI (0 TL). Onay: Selim Bey (gm-director).

@@ -352,6 +352,55 @@ async function main() {
   ].slice(0, 40);
   writeFile(ROTATION_FILE, JSON.stringify(rotation, null, 2) + '\n');
 
+  // Onay kuyruğuna senaryo onayı ekle (PENDING, notified:false) — dış yayın kapalı kalır
+  const queueFile = 'data/approvals_queue.json';
+  let queue = readJson(queueFile, null);
+  if (Array.isArray(queue)) queue = { version: 1, items: queue };
+  if (!queue || typeof queue !== 'object') queue = { version: 1, updated_at: now.toISOString(), items: [] };
+  if (!Array.isArray(queue.items)) queue.items = [];
+  const approvalId = `APR-${dateKey}-scenario-${scenario.hook.id}`;
+  const approvalSummary = `Reels/TikTok senaryosu yayın onayı — ${scenario.theme} · ${scenario.hook.title} · ${scenario.aspectRatio}/${scenario.durationSec.target} sn (${scenarioFile}; yayın kapalı, bütçe 0 TL).`;
+  const existingApproval = queue.items.find((i) => i.id === approvalId);
+  if (existingApproval) {
+    if (existingApproval.status === 'PENDING') {
+      existingApproval.summary = approvalSummary;
+      existingApproval.confidence = scenario.confidence;
+      existingApproval.source_campaign = scenario.sourceCampaign;
+    }
+  } else {
+    queue.items.push({
+      id: approvalId,
+      created_at: now.toISOString(),
+      category: 'social_scenario',
+      summary: approvalSummary,
+      confidence: scenario.confidence,
+      source_campaign: scenario.sourceCampaign,
+      status: 'PENDING',
+      notified: false,
+    });
+  }
+  queue.items = queue.items.slice(-300);
+  queue.updated_at = now.toISOString();
+  writeFile(queueFile, JSON.stringify(queue, null, 2) + '\n');
+  const qPending = queue.items.filter((i) => i.status === 'PENDING');
+  const approvalsSummary = {
+    total: queue.items.length,
+    pending: qPending.length,
+    pendingUnnotified: qPending.filter((i) => i.notified === false).length,
+    approved: queue.items.filter((i) => i.status === 'APPROVED').length,
+    rejected: queue.items.filter((i) => i.status === 'REJECTED').length,
+    queueFile,
+    items: qPending.slice(-10).map((i) => ({
+      id: i.id,
+      category: i.category,
+      summary: i.summary,
+      confidence: i.confidence,
+      source_campaign: i.source_campaign,
+      created_at: i.created_at,
+      notified: !!i.notified,
+    })),
+  };
+
   // 4) Özet raporu
   const summary = {
     ts: now.toISOString(),
@@ -460,6 +509,9 @@ ${rulesPresent.map((r) => `- ${r.ok ? '✅' : '❌'} \`${r.file}\``).join('\n')}
     state.stats.liveTicks = tickCount;
     state.stats.liveScenarios = (rotation.history || []).length;
     if (state.stats) state.stats.lastUrlCheckOk = checks.every((c) => c.ok);
+    state.approvals = approvalsSummary;
+    state.stats.approvalsPending = approvalsSummary.pending;
+    state.stats.approvalsPendingUnnotified = approvalsSummary.pendingUnnotified;
     writeFile(STATE_FILE, JSON.stringify(state, null, 2) + '\n');
     stateUpdated = true;
   }
@@ -469,6 +521,7 @@ ${rulesPresent.map((r) => `- ${r.ok ? '✅' : '❌'} \`${r.file}\``).join('\n')}
   for (const c of checks) console.log(`URL: ${c.url} → ${c.ok ? 'OK' : 'HATA'} (${c.status ?? '-'}, ${c.ms} ms)${c.error ? ' · ' + c.error : ''}`);
   console.log(`Fiyat tutarlılığı: ${priceCheck.ok ? 'TUTARLI' : 'UYARI — ' + priceCheck.issues.join('; ')}`);
   console.log(`Tema: ${scenario.theme} · Hook: ${scenario.hook.id} · ${scenario.sourceCampaign} · confidence ${scenario.confidence}`);
+  console.log(`Onay kuyruğu: ${approvalId} PENDING olarak eklendi/güncellendi · toplam PENDING ${approvalsSummary.pending} (bildirilmemiş ${approvalsSummary.pendingUnnotified})`);
   console.log(`Yazıldı: ${scenarioFile}, ${shotFile}, ${REPORT_LATEST}, ${REPORT_HISTORY}, ${ROTATION_FILE}${stateUpdated ? ', ' + STATE_FILE : ' (state.json bulunamadı, atlandı)'}`);
   console.log('Dış DM/API gönderimi: KAPALI · Reklam bütçesi: 0 TL (kilitli).');
 }

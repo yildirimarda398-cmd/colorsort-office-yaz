@@ -157,6 +157,28 @@ const targets = readTargets();
 const playbook = readJson('data/competitors/playbook.json') || { actions: [], hooks: [] };
 const observations = readJsonl('data/competitors/raw.jsonl');
 
+// Onay kuyruğu (data/approvals_queue.json)
+const approvalsRaw = readJson('data/approvals_queue.json', { items: [] });
+const approvalItems = Array.isArray(approvalsRaw) ? approvalsRaw : Array.isArray(approvalsRaw.items) ? approvalsRaw.items : [];
+const pendingApprovals = approvalItems.filter((i) => i.status === 'PENDING');
+const approvals = {
+  total: approvalItems.length,
+  pending: pendingApprovals.length,
+  pendingUnnotified: pendingApprovals.filter((i) => i.notified === false).length,
+  approved: approvalItems.filter((i) => i.status === 'APPROVED').length,
+  rejected: approvalItems.filter((i) => i.status === 'REJECTED').length,
+  queueFile: 'data/approvals_queue.json',
+  items: pendingApprovals.slice(-10).map((i) => ({
+    id: i.id,
+    category: i.category,
+    summary: i.summary,
+    confidence: i.confidence,
+    source_campaign: i.source_campaign,
+    created_at: i.created_at,
+    notified: !!i.notified,
+  })),
+};
+
 const RULE_FILES = {
   insta: 'data/insta_reklam_rules.json',
   tiktok_insta: 'data/tiktok_insta_reklam_rules.json',
@@ -333,6 +355,7 @@ const state = {
     externalSending: false,
     requiredDraftFields: dmDraftFields,
   },
+  approvals,
   rules: rulesMeta,
   queue: {
     total: targets.total,
@@ -357,6 +380,8 @@ const state = {
     competitorObservations: observations.length,
     playbookActions: (playbook.actions || []).length,
     playbookProposed: (playbook.actions || []).filter((a) => a.status === 'proposed').length,
+    approvalsPending: approvals.pending,
+    approvalsPendingUnnotified: approvals.pendingUnnotified,
     rulesReady: Object.values(rulesMeta).filter((r) => r.exists).length,
     rulesTotal: Object.keys(rulesMeta).length,
   },
@@ -379,4 +404,5 @@ console.log(`Kill-switch: ${state.killSwitch.state} · sahibi ${state.killSwitch
 console.log(`Kuyruk: ${state.queue.total} hedef · queued ${state.queue.queued} · contacted ${state.queue.contacted} · günlük limit ${state.queue.dailyLimit}`);
 console.log(`Kural dosyaları: ${state.stats.rulesReady}/${state.stats.rulesTotal} hazır · Loglar: outreach ${state.stats.outreachLogs} · publish ${state.stats.publishLogs} · dry-run ${state.stats.dryRunLogs} · simüle ${state.stats.simulatedLogs}`);
 console.log(`Rakip: ${state.stats.competitorObservations} gözlem · ${state.stats.playbookActions} playbook aksiyonu`);
+console.log(`Onay kuyruğu: ${approvals.pending} PENDING (bildirilmemiş: ${approvals.pendingUnnotified}) · APPROVED ${approvals.approved} · REJECTED ${approvals.rejected}`);
 console.log('Gerçek dış gönderim: KAPALI (dry-run).');
