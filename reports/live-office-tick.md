@@ -1,13 +1,13 @@
 # Canlı Ofis Tick Raporu
 
 > **Durum:** DRY-RUN · dış DM/API gönderimi KAPALI · reklam bütçesi 0 TL (kilitli)
-> **Zaman:** 2026-12-29T18:01:59.055Z · tick #5 · Renk Sıralama / Color Sort Pro (App Store ID 6850831745)
+> **Zaman:** 2026-12-29T18:44:17.765Z · tick #5 · Renk Sıralama / Color Sort Pro (App Store ID 6850831745)
 
 ## 1) URL Kontrolleri (salt-okunur GET)
 | URL | Durum | HTTP | Süre | Not |
 |-----|-------|------|------|-----|
-| https://fithesap.vercel.app | ✅ OK | 200 | 262 ms |  |
-| https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt | ✅ OK | 200 | 179 ms | google.com, pub-4025339495685363, DIRECT, f08c47fec0942fa0 /  |
+| https://fithesap.vercel.app | ✅ OK | 200 | 175 ms |  |
+| https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt | ✅ OK | 200 | 126 ms | google.com, pub-4025339495685363, DIRECT, f08c47fec0942fa0 /  |
 
 ## 2) Yeni Senaryo + Çekim Taslağı
 - Tema (rotasyon): **Gece** (`night`) · Hook: **Tatmin edici dökme (ASMR)** (`satisfying-pour`)
