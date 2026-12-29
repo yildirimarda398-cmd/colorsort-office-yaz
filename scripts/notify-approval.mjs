@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Onay kuyruğu bildirimi — data/approvals_queue.json içindeki status === "PENDING" ve
-// notified === false kayıtlar için kısa özet gönderir.
+// notified !== true kayıtlar için kısa özet gönderir.
+// Yapılandırma: Telegram için TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (ikisi birlikte gerekir);
+// hangisinin eksik olduğu değer sızdırılmadan loglanır. Token hata mesajlarında maskelenir.
 //
 // Kanallar (öncelik sırası):
 //   1) TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID → Telegram sendMessage
@@ -54,18 +56,21 @@ function syncStateApprovals(q) {
     state.approvals = {
       total: q.items.length,
       pending: pending.length,
-      pendingUnnotified: pending.filter((i) => i.notified === false).length,
+      pendingUnnotified: pending.filter((i) => i.notified !== true).length,
       approved: q.items.filter((i) => i.status === 'APPROVED').length,
       rejected: q.items.filter((i) => i.status === 'REJECTED').length,
       queueFile: 'data/approvals_queue.json',
-      items: pending.slice(-10).map((i) => ({
+      items: q.items.slice(-20).map((i) => ({
         id: i.id,
         category: i.category,
         summary: i.summary,
         confidence: i.confidence,
         source_campaign: i.source_campaign,
         created_at: i.created_at,
+        status: i.status,
         notified: !!i.notified,
+        approved_by: i.approved_by || null,
+        approved_at: i.approved_at || null,
       })),
     };
     fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n');
@@ -75,7 +80,7 @@ function syncStateApprovals(q) {
 }
 
 const queue = readQueue();
-const pending = queue.items.filter((i) => i.status === 'PENDING' && i.notified === false);
+const pending = queue.items.filter((i) => i.status === 'PENDING' && i.notified !== true);
 
 if (hasNewOnly) {
   console.log(`Yeni PENDING kayıt: ${pending.length}`);
@@ -97,10 +102,26 @@ const message =
   (pending.length > 10 ? `\n… ve ${pending.length - 10} kayıt daha` : '') +
   `\n\nDış DM/yayın/reklam bütçesi KAPALI (0 TL). Onay: Selim Bey (gm-director).`;
 
-const token = process.env.TELEGRAM_BOT_TOKEN;
-const chatId = process.env.TELEGRAM_CHAT_ID;
-const discord = process.env.DISCORD_WEBHOOK_URL;
+const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
+const discord = (process.env.DISCORD_WEBHOOK_URL || '').trim();
 const ts = new Date().toISOString();
+
+// Telegram yapılandırmasını tek yerde, açık isimlerle kontrol et (değerler asla loglanmaz).
+const telegramMissing = [];
+if (!token) telegramMissing.push('TELEGRAM_BOT_TOKEN');
+if (!chatId) telegramMissing.push('TELEGRAM_CHAT_ID');
+const telegramReady = telegramMissing.length === 0;
+if (!telegramReady) {
+  console.log(`Telegram kanalı atlanıyor — eksik: ${telegramMissing.join(', ')}.`);
+}
+
+// Bot token'ının hata mesajlarına/loglara sızmasını engelle.
+function redact(text) {
+  let out = String(text ?? '');
+  if (token) out = out.split(token).join('***');
+  return out;
+}
 
 async function trySend(channel, fn) {
   try {
@@ -108,7 +129,7 @@ async function trySend(channel, fn) {
     if (!ok) throw new Error('kanal yanıtı başarısız');
     return channel;
   } catch (err) {
-    console.warn(`UYARI: ${channel} bildirimi gönderilemedi: ${err && err.message ? err.message : err}`);
+    console.warn(`UYARI: ${channel} bildirimi gönderilemedi: ${redact(err && err.message ? err.message : err)}`);
     return null;
   }
 }
@@ -117,11 +138,13 @@ function logFallback(via, reason) {
   const entry = `[${ts}] channel=${via} reason=${reason} pending=${pending.length}\n${message.split('\n').map((l) => '  ' + l).join('\n')}\n`;
   fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
   fs.appendFileSync(LOG_FILE, entry);
-  console.log(entry);
+  console.log(`[${ts}] channel=${via} reason=${reason} pending=${pending.length} — detay: reports/approval-notifications.log`);
 }
 
 let sentVia = null;
-if (token && chatId) {
+const attempted = [];
+if (telegramReady) {
+  attempted.push('telegram');
   sentVia = await trySend('telegram', async () => {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
@@ -129,10 +152,21 @@ if (token && chatId) {
       body: JSON.stringify({ chat_id: chatId, text: message, disable_web_page_preview: true }),
       signal: AbortSignal.timeout(10000),
     });
-    return res.ok;
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const body = await res.json();
+        if (body && body.description) detail += ` — ${body.description}`;
+      } catch {
+        /* yanıt gövdesi JSON değilse sadece HTTP kodu raporlanır */
+      }
+      throw new Error(detail);
+    }
+    return true;
   });
 }
 if (!sentVia && discord) {
+  attempted.push('discord');
   sentVia = await trySend('discord', async () => {
     const res = await fetch(discord, {
       method: 'POST',
@@ -157,7 +191,10 @@ if (sentVia) {
 } else {
   // Token yok ya da gönderim başarısız: hata vermeden log'a yaz. Log'a düşen kayıtlar
   // tekrar tekrar log spam'i yapmaması için notified_via=log ile işaretlenir.
-  logFallback('log', token || discord ? 'gönderim başarısız' : 'token yok');
+  const reason = attempted.length
+    ? `gonderim_basarisiz (denenen: ${attempted.join(',')})`
+    : `kanal_yok (eksik: ${telegramMissing.join(',')}, DISCORD_WEBHOOK_URL)`;
+  logFallback('log', reason);
   for (const it of pending) {
     it.notified = true;
     it.notified_at = ts;
