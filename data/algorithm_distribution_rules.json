@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "id": "algorithm_distribution_rules",
+  "title": "Dağıtım / Algoritma Sinyal Kuralları",
+  "owner": "social-manager (Ela Hanım) · analiz: reel-analytics / winner-loser-analyst",
+  "updated_at": "2026-12-29",
+  "dry_run_default": true,
+  "first_2_seconds": {
+    "priority": "kritik",
+    "rule": "İlk 2 saniyede kanca + hareket + merak; izleyici ilk karede ne izleyeceğini anlamalı.",
+    "check": "Kare kare inceleme: kanca 0.0–2.0 sn içinde tamamlanır."
+  },
+  "positive_signals": [
+    {
+      "signal": "save",
+      "label": "Kaydetme",
+      "weight": 1,
+      "note": "En yüksek değerli sinyal — \"sonra denerim\" niyeti."
+    },
+    {
+      "signal": "share",
+      "label": "Paylaşım",
+      "weight": 0.9,
+      "note": "Arkadaşına meydan okuma / \"bunu çözebilir misin\" formatı."
+    },
+    {
+      "signal": "comment",
+      "label": "Yorum",
+      "weight": 0.8,
+      "note": "Tartışma/çözüm sorusu tetikle."
+    },
+    {
+      "signal": "watch_completion",
+      "label": "İzlenme süresi / tamamlanma",
+      "weight": 0.7,
+      "note": "10–15 sn içinde döngü veya net son."
+    },
+    {
+      "signal": "like",
+      "label": "Beğeni",
+      "weight": 0.3,
+      "note": "Destekleyici ama tek başına zayıf."
+    }
+  ],
+  "priority_order": [
+    "save",
+    "comment",
+    "share",
+    "watch_completion",
+    "like"
+  ],
+  "negative_signal_penalty": {
+    "enabled": true,
+    "signals": [
+      "early_skip (ilk 2 sn geçmeden kaydırma)",
+      "not_interested / gizle",
+      "yanlış tıklama (tıklama-izlenme uyumsuzluğu)",
+      "düşük tamamlanma + yüksek şikayet"
+    ],
+    "penalty_rule": "Tek negatif sinyal, pozitif etkileşimleri gölgede bırakabilir; bu tür klipler yayınlanmaz veya hook yeniden kurgulanır.",
+    "min_watch_ratio_warn": 0.35
+  },
+  "niche_bridge_balance": {
+    "niche_ratio_target": 0.8,
+    "bridge_ratio_target": 0.2,
+    "rule": "İçeriklerin ~%80'i niş (renk sıralama / puzzle oyuncusu), ~%20'si köprü (genel mobil oyuncu, \"tatmin edici\" ASMR izleyicisi). Dengeden sapma uyarı üretir."
+  },
+  "format_half_life": {
+    "enabled": true,
+    "default_days": {
+      "wrong-move-hook": 21,
+      "satisfying-pour": 28,
+      "ugc-challenge": 14,
+      "theme-showcase": 30
+    },
+    "rule": "Her formatın yarı ömrü gün olarak izlenir; süre dolunca format \"yorulmuş\" sayılır ve varyant/tema değişir."
+  },
+  "outlier_tracking": {
+    "enabled": true,
+    "multiplier_formula": "outlier_multiplier = video_metric / son_10_video_medyanı",
+    "outlier_threshold": 3,
+    "rule": "3x ve üzeri çarpan (outlier) video tespit edilince hook/format kuralı playbook'a \"aday\" olarak yazılır (onay kapılı)."
+  },
+  "cadence": {
+    "report_interval": "haftalık",
+    "min_sample_for_conclusion": 5,
+    "note": "Yetersiz örneklemde kesin sonuç yazılmaz."
+  }
+}

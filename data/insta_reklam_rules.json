@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "id": "insta_reklam_rules",
+  "title": "Instagram Reels Reklam Kuralları",
+  "owner": "social-manager (Ela Hanım)",
+  "updated_at": "2026-12-29",
+  "dry_run_default": true,
+  "format": {
+    "aspect_ratio": "9:16",
+    "resolution_hint": "1080x1920",
+    "duration_sec": {
+      "min": 10,
+      "max": 15
+    },
+    "watermark": false,
+    "first_frame_rule": "İlk 2 saniyede kanca görünür olmalı"
+  },
+  "theme_rotation": {
+    "required": true,
+    "order": [
+      "Gece",
+      "Mermer",
+      "Bakır",
+      "Obsidyen"
+    ],
+    "note": "Her yeni reklam/kreatif bir sonraki temayla üretilir; 4 tema döngüsü tamamlanmadan başa dönülmez."
+  },
+  "app_store": {
+    "app_store_id": "6850831745",
+    "app_name": "Renk Sıralama / Color Sort Pro",
+    "id_matching_required": true,
+    "store_link_check": "CTA, App Store ID 6850831745 ile eşleşmeli"
+  },
+  "budget": {
+    "daily_budget_try": 0,
+    "test_approval_required": true,
+    "budget_scale_locked": true,
+    "scale_rule": "Test onayı (insan) olmadan bütçe büyütme KİLİTLİ — 0 TL harcama, sadece dry-run plan.",
+    "external_ad_api_calls": false
+  },
+  "price_consistency": {
+    "remove_ads": {
+      "label_tr": "Reklamları Kaldır",
+      "short_price": "99 TL",
+      "store_price": "99,99 TL",
+      "one_time": true
+    },
+    "coin_packs": [
+      {
+        "coins": 250,
+        "price": "59,99 TL"
+      },
+      {
+        "coins": 600,
+        "price": "119,99 TL"
+      },
+      {
+        "coins": 1000,
+        "price": "149,99 TL"
+      }
+    ],
+    "forbidden_products": [
+      "gold500",
+      "Altin 500"
+    ],
+    "check": "Reklam/caption metnindeki fiyat, sabit bağlamla birebir uyumlu olmalı."
+  },
+  "approval_gate": {
+    "external_publish_enabled": false,
+    "requires": [
+      "--apply",
+      "--confirm-approval",
+      "insan onayı (Ela Hanım -> Selim Bey)"
+    ],
+    "kill_switch_owner": "Selim Bey (gm-director)"
+  }
+}

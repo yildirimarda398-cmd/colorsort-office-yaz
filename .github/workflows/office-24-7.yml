@@ -1,0 +1,81 @@
+name: Office 24/7 (dry-run)
+
+# 7/24 izleme iskeleti: her 30 dakikada bir dry-run doğrulama + kuyruk planı + rakip senkronu + ofis durumu.
+# GÜVENLİK: Bu workflow hiçbir dış DM / e-posta / API / mağaza yayını / reklam bütçesi çağrısı YAPMAZ.
+# Tüm scriptler varsayılan dry-run çalışır; --apply / --confirm-approval KULLANILMAZ.
+# Repoya commit/push yapılmaz; state.json yalnızca artifact olarak saklanır.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-24-7
+  cancel-in-progress: false
+
+env:
+  DRY_RUN: 'true'
+  EXTERNAL_SENDING: 'false'
+  BATCH_DAILY_LIMIT: '25'
+
+jobs:
+  office-dry-run:
+    name: Dry-run validate + queue + competitor + office status
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (salt-okunur)
+        uses: actions/checkout@v4
+
+      - name: Node 20 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 1) Hedef listesini doğrula (validate-targets)
+        run: node scripts/validate-targets.mjs
+
+      - name: 2) Günlük batch kuyruğu — DRY-RUN (limit 25)
+        run: node scripts/batch-queue.mjs --limit "$BATCH_DAILY_LIMIT"
+
+      - name: 3) Rakip gözlem → aksiyon senkronu — DRY-RUN
+        run: node scripts/sync-competitor-actions.mjs
+
+      - name: 4) Ofis durumunu üret (office/state.json)
+        run: node scripts/office-status.mjs
+
+      - name: 5) Dry-run / dış gönderim kapalı kontrolü
+        run: |
+          set -euo pipefail
+          node -e "
+            const fs = require('fs');
+            const s = JSON.parse(fs.readFileSync('office/state.json', 'utf8'));
+            if (s.dryRun !== true || s.externalSending !== false) {
+              console.error('GÜVENLİK: dry-run / dış gönderim kapalı bayrakları bozulmuş!');
+              process.exit(1);
+            }
+            if (s.killSwitch && s.killSwitch.externalSending !== false) {
+              console.error('GÜVENLİK: killSwitch.externalSending true olamaz!');
+              process.exit(1);
+            }
+            console.log('OK: dryRun=true, externalSending=false, kadro=' + s.stats.people + ', kuyruk=' + s.queue.total);
+          "
+          # Loglarda onaysız (apply) kayıt var mı? Varsa sadece uyarı verir, gönderim yapılmaz.
+          if grep -h '"dry_run":false' logs/*.jsonl 2>/dev/null | head -n 1; then
+            echo "Uyarı: loglarda onaylı plan kaydı (dry_run:false) bulundu — dış gönderim yine de kapalı."
+          fi
+
+      - name: 6) Ofis durumunu artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: office-state-${{ github.run_number }}
+          path: |
+            office/state.json
+            logs/*.jsonl
+            reports/weekly-300.md
+          retention-days: 14
+          if-no-files-found: warn

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "id": "tiktok_insta_reklam_rules",
+  "title": "TikTok + Instagram Reels Reklam Kuralları",
+  "owner": "social-manager (Ela Hanım)",
+  "updated_at": "2026-12-29",
+  "dry_run_default": true,
+  "platforms": [
+    "tiktok",
+    "instagram_reels"
+  ],
+  "format": {
+    "aspect_ratio": "9:16",
+    "duration_sec": {
+      "min": 10,
+      "max": 15
+    },
+    "watermark": false
+  },
+  "hook_structure": {
+    "style": "samimi (native, kameraya doğal anlatım) — reklam gibi değil, oyuncu/arkadaş tonu",
+    "first_seconds": 2,
+    "beats": [
+      {
+        "at_sec": 0,
+        "label": "Kanca",
+        "detail": "Gerçek bir an: \"tek yanlış hamle\" / \"bu tüpü çözemezsin\" — yüz veya ekran yakın çekim."
+      },
+      {
+        "at_sec": 2,
+        "label": "Gerilim",
+        "detail": "Tüp karmaşası, yanlış hamle riski; samimi tepki."
+      },
+      {
+        "at_sec": 6,
+        "label": "Çözüm",
+        "detail": "Gerçek oyun UI'sında renkleri sıralama; tatmin edici dökme sesi."
+      },
+      {
+        "at_sec": 10,
+        "label": "CTA",
+        "detail": "Renk Sıralama / Color Sort Pro — App Store ID 6850831745; ekrana dokunma çağrısı."
+      }
+    ],
+    "banned": [
+      "abartılı para/ödül vaadi",
+      "sahte yorum",
+      "başka oyuna ait UI",
+      "filigran",
+      "yanıltıcı \"ücretsiz\" iddiası"
+    ]
+  },
+  "price_consistency": {
+    "enabled": true,
+    "sources": [
+      "data/competitors/playbook.json#context",
+      "game/adService.ts (salt-okunur)"
+    ],
+    "checks": [
+      "Reklamları Kaldır: kısa metinde \"99 TL\", mağaza görsel/etiketinde \"99,99 TL\" — bilinçli iki gösterim, karıştırılmaz.",
+      "Altın paketleri: +250 59,99 TL · +600 119,99 TL · +1000 149,99 TL.",
+      "gold500 / Altin 500 ürünü yoktur, metinlerde geçmez.",
+      "Abonelik yoktur; tüm satın alımlar tek seferliktir."
+    ],
+    "on_mismatch": "Taslak reddedilir (KOŞULLU/RED) ve yayına alınmaz."
+  },
+  "approval_gate": {
+    "external_send_enabled": false,
+    "external_ad_api_calls": false,
+    "requires": [
+      "dry-run raporu",
+      "--apply --confirm-approval",
+      "insan onayı (Ela Hanım -> Selim Bey)"
+    ],
+    "kill_switch": "Selim Bey kill-switch açtığında tüm yayın/reklam planları durur."
+  }
+}

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Renk Sıralama — Sanal Ofis (29 Kişi · 6 Departman)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">RS</div>
+      <div>
+        <h1>Renk Sıralama · Sanal Ofis</h1>
+        <p class="subtitle">Color Sort Pro (App Store 6850831745) · 1 GM + 6 Müdür + 22 Uzman = 29 kişi · 300 kişilik otomasyon kuyruğu</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="chip chip-warn" id="dryrun-badge" title="Gerçek DM/API/e-posta/reklam bütçesi gönderimi kapalıdır">🛡 Dry-run · Dış gönderim KAPALI</span>
+      <button class="btn btn-gold" id="btn-simulate" type="button">▶ Simüle Et</button>
+      <button class="btn btn-ghost" id="btn-refresh" type="button">⟳ Şimdi Yenile</button>
+      <span class="auto-refresh" id="auto-refresh" title="30 saniyede bir office/state.json yeniden okunur">30 sn otomatik · <span id="refresh-count">30</span>s</span>
+    </div>
+  </header>
+
+  <section class="gm-desk" aria-label="Genel Müdür masası ve kill-switch">
+    <div class="gm-card" id="gm-card">
+      <div class="gm-avatar" id="gm-avatar"></div>
+      <div class="gm-info">
+        <div class="gm-kicker">GENEL MÜDÜR MASASI</div>
+        <div class="gm-name-row">
+          <span class="gm-name" id="gm-name">Selim Bey</span>
+          <span class="gm-role" id="gm-role">Genel Müdür (GM)</span>
+          <span class="agent-badge"><span class="status-light" id="gm-status-light"></span><span id="gm-status-text">—</span></span>
+        </div>
+        <div class="gm-summary" id="gm-summary">300 kişilik hedefin sahibi, onay kapısı ve kill-switch yetkilisi.</div>
+        <div class="gm-meta" id="gm-meta"></div>
+      </div>
+      <div class="killswitch" id="killswitch">
+        <div class="killswitch-label">KILL-SWITCH</div>
+        <button class="killswitch-btn" id="btn-killswitch" type="button" aria-pressed="false">
+          <span class="ks-dot"></span><span id="ks-text">KAPALI · DRY-RUN</span>
+        </button>
+        <div class="killswitch-note" id="ks-note">Gerçek dış gönderim kapalı; açılırsa tüm otomatik aksiyonlar durur.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Kuyruk ve durum özeti">
+    <div class="stat-card stat-queue">
+      <div class="stat-label">300 Kişilik Kuyruk</div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-sub" id="stat-queue-sub">yükleniyor…</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Kuyrukta (queued)</div>
+      <div class="stat-value gold" id="stat-queued">—</div>
+      <div class="stat-sub" id="stat-contacted">contacted: —</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Günlük Batch Limiti</div>
+      <div class="stat-value" id="stat-limit">—</div>
+      <div class="stat-sub">onay kapılı · dry-run</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Kadro</div>
+      <div class="stat-value" id="stat-agents">—</div>
+      <div class="stat-sub" id="stat-depts">1 GM + 6 müdür + 22 uzman</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Log Kayıtları</div>
+      <div class="stat-value" id="stat-logs">—</div>
+      <div class="stat-sub" id="stat-sim">simüle: —</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rakip / Playbook</div>
+      <div class="stat-value" id="stat-intel">—</div>
+      <div class="stat-sub">gözlem / aksiyon</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Kural Dosyaları</div>
+      <div class="stat-value" id="stat-rules">—</div>
+      <div class="stat-sub">İNSTA · TİKTOK · Algoritma</div>
+    </div>
+  </section>
+
+  <main class="office-layout">
+    <section class="office-grid" id="office-grid" aria-label="Departmanlar"></section>
+
+    <aside class="side-panel">
+      <div class="panel" id="agent-panel">
+        <h2>Çalışan Seç</h2>
+        <p class="empty">Bir departmandaki çalışana veya müdüre tıklayınca görev özeti, rapor bağlantısı ve son log burada açılır.</p>
+      </div>
+      <div class="panel">
+        <h2>Son Loglar</h2>
+        <ul class="log-list" id="recent-logs"></ul>
+      </div>
+      <div class="panel">
+        <h2>DM Güvenlik & Onay Kuyruğu</h2>
+        <ul class="rules" id="dm-rules">
+          <li>Spam / KVKK / gizlilik riski varsa <strong>taslak üretilmez</strong>.</li>
+          <li>Hata, iade, ödeme veya iş birliği DM'leri <strong>onay kuyruğuna</strong> alınır.</li>
+          <li>Dış gönderim <strong>kapalı</strong>; taslaklarda <code>source_campaign</code> + <code>confidence</code> zorunlu.</li>
+        </ul>
+      </div>
+      <div class="panel panel-note">
+        <h2>Otomasyon Kuralları</h2>
+        <ul class="rules">
+          <li>Gerçek dış gönderim (DM / e-posta / API / mağaza yayını / reklam bütçesi) <strong>varsayılan kapalı</strong>.</li>
+          <li>Tüm ajanlar <strong>dry-run</strong>; yazma işlemleri <code>--apply --confirm-approval</code> ister.</li>
+          <li>TestFlight: <strong>cinar, Team, nokta</strong> · Reklamları Kaldır: <strong>99 TL / 99,99 TL</strong> · Altın: +250 / +600 / +1000.</li>
+          <li>Destek: <strong>iletisim.colorsortpro@gmail.com</strong> · <strong>renk-siralama-destekk-6o5k.vercel.app</strong> · <strong>@renk.sralama.app</strong>.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span id="generated-at">Durum: yükleniyor…</span>
+    <span>Kaynak: <code>scripts/office-status.mjs</code> → <code>office/state.json</code></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

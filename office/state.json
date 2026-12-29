@@ -1,0 +1,684 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-29T15:02:14.329Z",
+  "app": {
+    "name": "Renk Sıralama / Color Sort Pro",
+    "appStoreId": "6850831745",
+    "supportEmail": "iletisim.colorsortpro@gmail.com",
+    "supportSite": "renk-siralama-destekk-6o5k.vercel.app",
+    "socialHandle": "@renk.sralama.app",
+    "testflightGroups": [
+      "cinar",
+      "Team",
+      "nokta"
+    ],
+    "removeAdsPrice": "99 TL",
+    "removeAdsStorePrice": "99,99 TL",
+    "coinPacks": [
+      {
+        "coins": 250,
+        "price": "59,99 TL"
+      },
+      {
+        "coins": 600,
+        "price": "119,99 TL"
+      },
+      {
+        "coins": 1000,
+        "price": "149,99 TL"
+      }
+    ]
+  },
+  "dryRun": true,
+  "externalSending": false,
+  "killSwitch": {
+    "owner": "Selim Bey (gm-director)",
+    "armed": false,
+    "state": "DRY-RUN",
+    "externalSending": false,
+    "note": "Gerçek dış gönderim (DM/e-posta/API/reklam bütçesi) kapalı; kill-switch açılırsa tüm otomatik yazma ve yayın planları durur."
+  },
+  "gm": {
+    "id": "gm-director",
+    "name": "Selim Bey",
+    "role": "Genel Müdür (GM)",
+    "summary": "300 kişilik hedefin sahibi, onay kapısı ve kill-switch yetkilisi.",
+    "file": ".claude/agents/gm-director.md",
+    "fileExists": true,
+    "reportsTo": "Arda (kurucu)",
+    "directReports": [
+      "Metin Bey",
+      "Hakan Bey",
+      "Ela Hanım",
+      "Burak Bey",
+      "Pınar Hanım",
+      "Tarık Bey"
+    ],
+    "status": "active",
+    "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+    "lastLogTs": null,
+    "lastAction": null,
+    "dryRun": true
+  },
+  "dmSafety": {
+    "owner": "Tarık Bey (compliance-manager) & Umut (inbox-router)",
+    "noDraftOnRisk": [
+      "spam",
+      "kvkk",
+      "gizlilik"
+    ],
+    "approvalQueueTopics": [
+      "hata",
+      "iade",
+      "odeme",
+      "is_birligi"
+    ],
+    "externalSending": false,
+    "requiredDraftFields": [
+      "source_campaign",
+      "confidence"
+    ]
+  },
+  "rules": {
+    "insta": {
+      "file": "data/insta_reklam_rules.json",
+      "exists": true,
+      "title": "Instagram Reels Reklam Kuralları",
+      "dryRun": true
+    },
+    "tiktok_insta": {
+      "file": "data/tiktok_insta_reklam_rules.json",
+      "exists": true,
+      "title": "TikTok + Instagram Reels Reklam Kuralları",
+      "dryRun": true
+    },
+    "algorithm": {
+      "file": "data/algorithm_distribution_rules.json",
+      "exists": true,
+      "title": "Dağıtım / Algoritma Sinyal Kuralları",
+      "dryRun": true
+    }
+  },
+  "queue": {
+    "total": 300,
+    "queued": 288,
+    "contacted": 12,
+    "replied": 0,
+    "skipped": 0,
+    "byStatus": {
+      "contacted": 12,
+      "queued": 288
+    },
+    "byPlatform": {
+      "instagram": 75,
+      "tiktok": 75,
+      "email": 75,
+      "youtube": 75
+    },
+    "bySegment": {
+      "testflight_cinar": 50,
+      "testflight_team": 50,
+      "testflight_nokta": 50,
+      "micro_influencer": 50,
+      "puzzle_community": 50,
+      "existing_player": 50
+    },
+    "dailyLimit": 25
+  },
+  "stats": {
+    "departments": 6,
+    "managers": 6,
+    "specialists": 22,
+    "people": 29,
+    "outreachLogs": 3,
+    "publishLogs": 2,
+    "simulatedLogs": 5,
+    "dryRunLogs": 5,
+    "competitorObservations": 4,
+    "playbookActions": 0,
+    "playbookProposed": 0,
+    "rulesReady": 3,
+    "rulesTotal": 3
+  },
+  "departments": [
+    {
+      "id": "data",
+      "name": "Veri & Analitik",
+      "color": "#3B82F6",
+      "manager": {
+        "id": "data-manager",
+        "name": "Metin Bey",
+        "role": "Veri Müdürü",
+        "summary": "300 kişilik hedef listesini, retention sinyallerini ve haftalık raporu yönetir.",
+        "file": ".claude/agents/data/data-manager.md",
+        "fileExists": true,
+        "reportsTo": "Selim Bey (gm-director)",
+        "team": [
+          "Ece",
+          "Kaan",
+          "Defne"
+        ],
+        "status": "idle",
+        "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+        "lastLogTs": null,
+        "lastAction": null,
+        "dryRun": true
+      },
+      "agents": [
+        {
+          "id": "lead-scout",
+          "name": "Ece",
+          "role": "Lead Avcısı",
+          "summary": "Hedef kitle lead'lerini toplar, 300 kişilik listeyi besler.",
+          "file": ".claude/agents/data/lead-scout.md",
+          "fileExists": true,
+          "reportsTo": "Metin Bey (data-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "retention-league-sync",
+          "name": "Kaan",
+          "role": "Lig & Retention Senkronu",
+          "summary": "Lig, görev ve giriş serisi sinyallerini raporlar.",
+          "file": ".claude/agents/data/retention-league-sync.md",
+          "fileExists": true,
+          "reportsTo": "Metin Bey (data-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "weekly-reporter",
+          "name": "Defne",
+          "role": "Haftalık Rapor Editörü",
+          "summary": "reports/weekly-300.md haftalık raporunu derler.",
+          "file": ".claude/agents/data/weekly-reporter.md",
+          "fileExists": true,
+          "reportsTo": "Metin Bey (data-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        }
+      ]
+    },
+    {
+      "id": "outreach",
+      "name": "Outreach",
+      "color": "#22C55E",
+      "manager": {
+        "id": "outreach-manager",
+        "name": "Hakan Bey",
+        "role": "Outreach Müdürü",
+        "summary": "DM/e-posta taslaklarını onay kuyruğuna hazırlar; dış gönderim kapalı.",
+        "file": ".claude/agents/outreach/outreach-manager.md",
+        "fileExists": true,
+        "reportsTo": "Selim Bey (gm-director)",
+        "team": [
+          "Zeynep",
+          "Emre",
+          "Buse",
+          "Mert"
+        ],
+        "status": "active",
+        "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+        "lastLogTs": null,
+        "lastAction": null,
+        "dryRun": true
+      },
+      "agents": [
+        {
+          "id": "copywriter",
+          "name": "Zeynep",
+          "role": "Outreach Metin Yazarı",
+          "summary": "Segment bazlı DM/e-posta ve TestFlight metinleri yazar.",
+          "file": ".claude/agents/outreach/copywriter.md",
+          "fileExists": true,
+          "reportsTo": "Hakan Bey (outreach-manager)",
+          "status": "active",
+          "lastLog": "2026-12-28T09:10:00Z · draft_created — TestFlight (cinar) davet taslağı — gönderilmedi. (dry-run, simüle)",
+          "lastLogTs": "2026-12-28T09:10:00Z",
+          "lastAction": "draft_created",
+          "dryRun": true
+        },
+        {
+          "id": "queue-runner",
+          "name": "Emre",
+          "role": "Kuyruk Operatörü",
+          "summary": "Günlük batch kuyruğunu dry-run yönetir.",
+          "file": ".claude/agents/outreach/queue-runner.md",
+          "fileExists": true,
+          "reportsTo": "Hakan Bey (outreach-manager)",
+          "status": "active",
+          "lastLog": "2026-12-28T10:05:00Z · batch_plan — Günlük batch planı; onay kapısı bekleniyor. (dry-run, simüle)",
+          "lastLogTs": "2026-12-28T10:05:00Z",
+          "lastAction": "batch_plan",
+          "dryRun": true
+        },
+        {
+          "id": "follow-up-tracker",
+          "name": "Buse",
+          "role": "Takip Takipçisi",
+          "summary": "Yanıt/takip durumunu izler.",
+          "file": ".claude/agents/outreach/follow-up-tracker.md",
+          "fileExists": true,
+          "reportsTo": "Hakan Bey (outreach-manager)",
+          "status": "active",
+          "lastLog": "2026-12-28T14:20:00Z · followup_due — 3+ gün yanıtsız contacted hedefler. (dry-run, simüle)",
+          "lastLogTs": "2026-12-28T14:20:00Z",
+          "lastAction": "followup_due",
+          "dryRun": true
+        },
+        {
+          "id": "tester-cohort-manager",
+          "name": "Mert",
+          "role": "TestFlight Koort Yöneticisi",
+          "summary": "cinar, Team, nokta gruplarını planlar.",
+          "file": ".claude/agents/outreach/tester-cohort-manager.md",
+          "fileExists": true,
+          "reportsTo": "Hakan Bey (outreach-manager)",
+          "status": "waiting",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        }
+      ]
+    },
+    {
+      "id": "social",
+      "name": "Sosyal & Video",
+      "color": "#EC4899",
+      "manager": {
+        "id": "social-manager",
+        "name": "Ela Hanım",
+        "role": "Sosyal & Video Müdürü",
+        "summary": "Reels/TikTok ve reklam üretimini kural dosyalarına göre koordine eder.",
+        "file": ".claude/agents/social/social-manager.md",
+        "fileExists": true,
+        "reportsTo": "Selim Bey (gm-director)",
+        "team": [
+          "Arda",
+          "Kerem",
+          "Sude",
+          "Can",
+          "İrem",
+          "Elif"
+        ],
+        "status": "active",
+        "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+        "lastLogTs": null,
+        "lastAction": null,
+        "dryRun": true,
+        "badges": [
+          {
+            "label": "İNSTA REKLAM",
+            "files": [
+              "data/insta_reklam_rules.json",
+              "data/tiktok_insta_reklam_rules.json",
+              "data/algorithm_distribution_rules.json"
+            ],
+            "ready": true
+          },
+          {
+            "label": "TİKTOK İNSTA REKLAM",
+            "files": [
+              "data/insta_reklam_rules.json",
+              "data/tiktok_insta_reklam_rules.json",
+              "data/algorithm_distribution_rules.json"
+            ],
+            "ready": true
+          },
+          {
+            "label": "Algoritma",
+            "files": [
+              "data/insta_reklam_rules.json",
+              "data/tiktok_insta_reklam_rules.json",
+              "data/algorithm_distribution_rules.json"
+            ],
+            "ready": true
+          }
+        ]
+      },
+      "agents": [
+        {
+          "id": "hook-ugc-variant",
+          "name": "Arda",
+          "role": "Hook & UGC Varyantçısı",
+          "summary": "3 saniyelik hook ve UGC varyantları üretir (ilk 2 sn kanca).",
+          "file": ".claude/agents/social/hook-ugc-variant.md",
+          "fileExists": true,
+          "reportsTo": "Ela Hanım (social-manager)",
+          "status": "waiting",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "video-producer",
+          "name": "Kerem",
+          "role": "Video Yapımcısı",
+          "summary": "Gerçek oyun UI'sından 9:16 ham klipler çeker.",
+          "file": ".claude/agents/social/video-producer.md",
+          "fileExists": true,
+          "reportsTo": "Ela Hanım (social-manager)",
+          "status": "waiting",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "video-editor",
+          "name": "Sude",
+          "role": "Video Kurgucu",
+          "summary": "10–15 sn klipleri kurgular, renders/ready/ hazırlar.",
+          "file": ".claude/agents/social/video-editor.md",
+          "fileExists": true,
+          "reportsTo": "Ela Hanım (social-manager)",
+          "status": "active",
+          "lastLog": "2026-12-28T12:30:00Z · render_ready — Örnek kurgu kaydı. (dry-run, simüle)",
+          "lastLogTs": "2026-12-28T12:30:00Z",
+          "lastAction": "render_ready",
+          "dryRun": true
+        },
+        {
+          "id": "publisher-scheduler",
+          "name": "Can",
+          "role": "Yayın Planlayıcısı",
+          "summary": "@renk.sralama.app yayın takvimini planlar (kapalı).",
+          "file": ".claude/agents/social/publisher-scheduler.md",
+          "fileExists": true,
+          "reportsTo": "Ela Hanım (social-manager)",
+          "status": "active",
+          "lastLog": "2026-12-27T18:00:00Z · schedule_planned — Yayın planlandı — gerçek paylaşım kapalı. (dry-run, simüle)",
+          "lastLogTs": "2026-12-27T18:00:00Z",
+          "lastAction": "schedule_planned",
+          "dryRun": true
+        },
+        {
+          "id": "reel-analytics",
+          "name": "İrem",
+          "role": "Reel Analitik",
+          "summary": "Reel metrikleri, kaydetme/paylaşım ve outlier takibi.",
+          "file": ".claude/agents/social/reel-analytics.md",
+          "fileExists": true,
+          "reportsTo": "Ela Hanım (social-manager)",
+          "status": "waiting",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "proof-ugc-curator",
+          "name": "Elif",
+          "role": "UGC Kanıt Küratörü",
+          "summary": "İzinli sosyal kanıtları seçer.",
+          "file": ".claude/agents/social/proof-ugc-curator.md",
+          "fileExists": true,
+          "reportsTo": "Ela Hanım (social-manager)",
+          "status": "waiting",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        }
+      ]
+    },
+    {
+      "id": "intel",
+      "name": "Rakip İstihbarat",
+      "color": "#F59E0B",
+      "manager": {
+        "id": "intel-manager",
+        "name": "Burak Bey",
+        "role": "İstihbarat Müdürü",
+        "summary": "Rakip gözlemleri playbook ve strateji yönlendirmesine çevirir.",
+        "file": ".claude/agents/intel/intel-manager.md",
+        "fileExists": true,
+        "reportsTo": "Selim Bey (gm-director)",
+        "team": [
+          "Eren",
+          "Melis",
+          "Yiğit",
+          "Ceren"
+        ],
+        "status": "idle",
+        "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+        "lastLogTs": null,
+        "lastAction": null,
+        "dryRun": true
+      },
+      "agents": [
+        {
+          "id": "competitor-scout",
+          "name": "Eren",
+          "role": "Rakip Gözcüsü",
+          "summary": "Rakip mağaza gözlemlerini raw.jsonl'a ekler.",
+          "file": ".claude/agents/intel/competitor-scout.md",
+          "fileExists": true,
+          "reportsTo": "Burak Bey (intel-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "trend-ad-radar",
+          "name": "Melis",
+          "role": "Trend & Reklam Radarı",
+          "summary": "Trend ve reklam sinyallerini tarar.",
+          "file": ".claude/agents/intel/trend-ad-radar.md",
+          "fileExists": true,
+          "reportsTo": "Burak Bey (intel-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "winner-loser-analyst",
+          "name": "Yiğit",
+          "role": "Kazanan/Kaybeden Analisti",
+          "summary": "Kazanan/kaybeden ve çarpan (outlier) desenleri çıkarır.",
+          "file": ".claude/agents/intel/winner-loser-analyst.md",
+          "fileExists": true,
+          "reportsTo": "Burak Bey (intel-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "strategy-router",
+          "name": "Ceren",
+          "role": "Strateji Yönlendiricisi",
+          "summary": "Öncelikli görevleri departmanlara yönlendirir.",
+          "file": ".claude/agents/intel/strategy-router.md",
+          "fileExists": true,
+          "reportsTo": "Burak Bey (intel-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "name": "Mağaza & ASO",
+      "color": "#A855F7",
+      "manager": {
+        "id": "store-manager",
+        "name": "Pınar Hanım",
+        "role": "Mağaza & ASO Müdürü",
+        "summary": "ASO, IAP ve lokalizasyon çalışmalarını yönetir; fiyat tutarlılığını denetler.",
+        "file": ".claude/agents/store/store-manager.md",
+        "fileExists": true,
+        "reportsTo": "Selim Bey (gm-director)",
+        "team": [
+          "Tuna",
+          "Oğuz",
+          "Naz"
+        ],
+        "status": "idle",
+        "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+        "lastLogTs": null,
+        "lastAction": null,
+        "dryRun": true
+      },
+      "agents": [
+        {
+          "id": "aso-storefront",
+          "name": "Tuna",
+          "role": "ASO & Mağaza Vitrini",
+          "summary": "App Store metin ve görsel uyumunu denetler.",
+          "file": ".claude/agents/store/aso-storefront.md",
+          "fileExists": true,
+          "reportsTo": "Pınar Hanım (store-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "iap-paywall",
+          "name": "Oğuz",
+          "role": "IAP & Paywall",
+          "summary": "Altın paketleri ve Reklamları Kaldır (99 TL / 99,99 TL) tutarlılığı.",
+          "file": ".claude/agents/store/iap-paywall.md",
+          "fileExists": true,
+          "reportsTo": "Pınar Hanım (store-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "localization-qa",
+          "name": "Naz",
+          "role": "Lokalizasyon QA",
+          "summary": "TR/EN metin tutarlılığını doğrular.",
+          "file": ".claude/agents/store/localization-qa.md",
+          "fileExists": true,
+          "reportsTo": "Pınar Hanım (store-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        }
+      ]
+    },
+    {
+      "id": "compliance",
+      "name": "QA & Uyum",
+      "color": "#EF4444",
+      "manager": {
+        "id": "compliance-manager",
+        "name": "Tarık Bey",
+        "role": "QA & Uyum Müdürü",
+        "summary": "DM güvenlik kuralları, onay kuyruğu ve KVKK/spam denetimi.",
+        "file": ".claude/agents/compliance/compliance-manager.md",
+        "fileExists": true,
+        "reportsTo": "Selim Bey (gm-director)",
+        "team": [
+          "Selin",
+          "Umut"
+        ],
+        "status": "idle",
+        "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+        "lastLogTs": null,
+        "lastAction": null,
+        "dryRun": true
+      },
+      "agents": [
+        {
+          "id": "qa-compliance",
+          "name": "Selin",
+          "role": "QA & Uyum Denetçisi",
+          "summary": "KVKK/reklam/yayın kurallarına uygunluğu denetler.",
+          "file": ".claude/agents/compliance/qa-compliance.md",
+          "fileExists": true,
+          "reportsTo": "Tarık Bey (compliance-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        },
+        {
+          "id": "inbox-router",
+          "name": "Umut",
+          "role": "Gelen Kutusu Yönlendiricisi",
+          "summary": "Destek e-postasını yönlendirir; riskli taslak üretmez.",
+          "file": ".claude/agents/compliance/inbox-router.md",
+          "fileExists": true,
+          "reportsTo": "Tarık Bey (compliance-manager)",
+          "status": "idle",
+          "lastLog": "Henüz log yok — görev tanımı hazır, dry-run bekliyor.",
+          "lastLogTs": null,
+          "lastAction": null,
+          "dryRun": true
+        }
+      ]
+    }
+  ],
+  "recentLogs": [
+    {
+      "ts": "2026-12-28T14:20:00Z",
+      "agent": "follow-up-tracker",
+      "action": "followup_due",
+      "note": "3+ gün yanıtsız contacted hedefler.",
+      "dry_run": true,
+      "simulated": true
+    },
+    {
+      "ts": "2026-12-28T12:30:00Z",
+      "agent": "video-editor",
+      "action": "render_ready",
+      "note": "Örnek kurgu kaydı.",
+      "dry_run": true,
+      "simulated": true
+    },
+    {
+      "ts": "2026-12-28T10:05:00Z",
+      "agent": "queue-runner",
+      "action": "batch_plan",
+      "note": "Günlük batch planı; onay kapısı bekleniyor.",
+      "dry_run": true,
+      "simulated": true
+    },
+    {
+      "ts": "2026-12-28T09:10:00Z",
+      "agent": "copywriter",
+      "action": "draft_created",
+      "note": "TestFlight (cinar) davet taslağı — gönderilmedi.",
+      "dry_run": true,
+      "simulated": true
+    },
+    {
+      "ts": "2026-12-27T18:00:00Z",
+      "agent": "publisher-scheduler",
+      "action": "schedule_planned",
+      "note": "Yayın planlandı — gerçek paylaşım kapalı.",
+      "dry_run": true,
+      "simulated": true
+    }
+  ]
+}

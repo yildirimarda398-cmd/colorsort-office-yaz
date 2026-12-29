@@ -1,0 +1,2 @@
+{"ts":"2026-12-27T18:00:00Z","agent":"publisher-scheduler","action":"schedule_planned","asset":"renders/ready/demo_reel_01.mp4","channel":"instagram","handle":"@renk.sralama.app","dry_run":true,"simulated":true,"note":"Yayın planlandı — gerçek paylaşım kapalı."}
+{"ts":"2026-12-28T12:30:00Z","agent":"video-editor","action":"render_ready","asset":"renders/ready/demo_reel_02.mp4","dry_run":true,"simulated":true,"note":"Örnek kurgu kaydı."}

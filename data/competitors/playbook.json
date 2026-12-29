@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-29",
+  "dry_run_default": true,
+  "context": {
+    "app": "Renk Sıralama / Color Sort Pro",
+    "app_store_id": "6850831745",
+    "support_email": "iletisim.colorsortpro@gmail.com",
+    "support_site": "renk-siralama-destekk-6o5k.vercel.app",
+    "social_handle": "@renk.sralama.app",
+    "testflight_groups": [
+      "cinar",
+      "Team",
+      "nokta"
+    ],
+    "remove_ads_price": "99 TL",
+    "coin_packs": [
+      {
+        "product_id": "com.colorsortpro.coins_250",
+        "coins": 250,
+        "price": "59,99 TL"
+      },
+      {
+        "product_id": "com.colorsortpro.coins_750",
+        "coins": 600,
+        "price": "119,99 TL"
+      },
+      {
+        "product_id": "com.colorsortpro.coins_2000",
+        "coins": 1000,
+        "price": "149,99 TL"
+      }
+    ]
+  },
+  "hooks": [
+    {
+      "id": "hook-wrong-move",
+      "title": "Tek yanlış hamle",
+      "status": "candidate",
+      "note": "3 sn içinde merak; gerçek oyun ekranı ile."
+    },
+    {
+      "id": "hook-satisfying-pour",
+      "title": "Tatmin edici dökme (ASMR)",
+      "status": "candidate",
+      "note": "Ses + yakın çekim tüp."
+    }
+  ],
+  "messaging": [
+    {
+      "id": "msg-testflight",
+      "audience": "testflight_cinar|team|nokta",
+      "note": "Kapalı beta daveti; geri bildirim talebi."
+    },
+    {
+      "id": "msg-no-ads",
+      "audience": "existing_player",
+      "note": "Reklamları Kaldır 99 TL — tek seferlik, abonelik yok."
+    }
+  ],
+  "creative_rules": [
+    "Yalnızca gerçek oyun UI/ekran görüntüleri kullanılır; filigran yok.",
+    "Başka oyuna ait sahte UI kullanılmaz.",
+    "Gerçek dış gönderim (DM/API) kapalı; onay kapısı zorunlu."
+  ],
+  "actions": []
+}

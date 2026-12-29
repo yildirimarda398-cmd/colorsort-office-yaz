@@ -1,0 +1,3 @@
+{"ts":"2026-12-28T09:10:00Z","agent":"copywriter","action":"draft_created","target_id":"T001","channel":"instagram","dry_run":true,"simulated":true,"note":"TestFlight (cinar) davet taslağı — gönderilmedi."}
+{"ts":"2026-12-28T10:05:00Z","agent":"queue-runner","action":"batch_plan","batch_size":25,"queued":288,"dry_run":true,"simulated":true,"note":"Günlük batch planı; onay kapısı bekleniyor."}
+{"ts":"2026-12-28T14:20:00Z","agent":"follow-up-tracker","action":"followup_due","count":4,"dry_run":true,"simulated":true,"note":"3+ gün yanıtsız contacted hedefler."}
