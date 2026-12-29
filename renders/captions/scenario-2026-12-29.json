@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-29T16:11:31.899Z",
-  "tick": 1,
-  "theme": "Gece",
-  "themeId": "night",
+  "generatedAt": "2026-12-29T17:40:30.953Z",
+  "tick": 4,
+  "theme": "Obsidyen",
+  "themeId": "obsidian",
   "themeRotation": {
     "order": [
       "Gece",
@@ -10,16 +10,16 @@
       "Bakır",
       "Obsidyen"
     ],
-    "index": 0
+    "index": 3
   },
   "hook": {
-    "id": "satisfying-pour",
-    "title": "Tatmin edici dökme (ASMR)",
-    "hook": "\"Sesini aç, bunu izle 🔊\" — ilk karede renkli tüp yakın çekimi.",
-    "tension": "Tüp tüp ayrışan renkler, ritmik dökme; \"bir tane daha\" hissi.",
-    "payoff": "Tüm renkler gruplanır, puan/altın animasyonu, bölüm tamam.",
-    "cta": "\"Sen de dene — Renk Sıralama / Color Sort Pro (ID 6850831745).\"",
-    "audio": "Dökme + tık sesleri (tatmin edici ASMR), yumuşak arka plan."
+    "id": "wrong-move",
+    "title": "Tek yanlış hamle",
+    "hook": "\"Bu tüpü 3 saniyede çözemezsin 👀\" — el ekranda, tek yanlış dökme anı yakın çekim.",
+    "tension": "Karışık tüpler; yanlış renk dökme riski, samimi \"eyvah\" tepkisi.",
+    "payoff": "Doğru tüp seçimi, renkler sırayla dökülür; tatmin edici tamamlanma.",
+    "cta": "\"Sıra sende — Renk Sıralama, App Store'da.\"",
+    "audio": "Doğal oda sesi + dökme ASMR (telifsiz/sentetik)."
   },
   "platforms": [
     "tiktok",
@@ -35,22 +35,22 @@
     {
       "at": 0,
       "label": "Kanca",
-      "detail": "\"Sesini aç, bunu izle 🔊\" — ilk karede renkli tüp yakın çekimi."
+      "detail": "\"Bu tüpü 3 saniyede çözemezsin 👀\" — el ekranda, tek yanlış dökme anı yakın çekim."
     },
     {
       "at": 2,
       "label": "Gerilim",
-      "detail": "Tüp tüp ayrışan renkler, ritmik dökme; \"bir tane daha\" hissi."
+      "detail": "Karışık tüpler; yanlış renk dökme riski, samimi \"eyvah\" tepkisi."
     },
     {
       "at": 6,
       "label": "Çözüm",
-      "detail": "Tüm renkler gruplanır, puan/altın animasyonu, bölüm tamam."
+      "detail": "Doğru tüp seçimi, renkler sırayla dökülür; tatmin edici tamamlanma."
     },
     {
       "at": 10,
       "label": "CTA",
-      "detail": "\"Sen de dene — Renk Sıralama / Color Sort Pro (ID 6850831745).\""
+      "detail": "\"Sıra sende — Renk Sıralama, App Store'da.\""
     }
   ],
   "ruleBeatReference": [
@@ -75,7 +75,7 @@
       "detail": "Renk Sıralama / Color Sort Pro — App Store ID 6850831745; ekrana dokunma çağrısı."
     }
   ],
-  "caption": "\"Sesini aç, bunu izle 🔊\" — ilk karede renkli tüp yakın çekimi. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 59,99 TL / +600 119,99 TL / +1000 149,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici",
+  "caption": "\"Bu tüpü 3 saniyede çözemezsin 👀\" — el ekranda, tek yanlış dökme anı yakın çekim. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 59,99 TL / +600 119,99 TL / +1000 149,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici",
   "hashtags": [
     "#renksıralama",
     "#colorsort",
@@ -84,11 +84,11 @@
     "#reels",
     "#tatminedici"
   ],
-  "audio": "Dökme + tık sesleri (tatmin edici ASMR), yumuşak arka plan.",
-  "cta": "\"Sen de dene — Renk Sıralama / Color Sort Pro (ID 6850831745).\"",
+  "audio": "Doğal oda sesi + dökme ASMR (telifsiz/sentetik).",
+  "cta": "\"Sıra sende — Renk Sıralama, App Store'da.\"",
   "appStoreId": "6850831745",
-  "sourceCampaign": "colorsort_live_20261229_satisfying-pour",
-  "confidence": 0.84,
+  "sourceCampaign": "colorsort_live_20261229_wrong-move",
+  "confidence": 0.81,
   "dryRun": true,
   "externalPublish": false,
   "budget": {
@@ -101,7 +101,7 @@
     "primarySignal": "kaydetme (save) > paylaşım (share) > yorum (comment)",
     "negativeSignalGuard": "İlk 2 sn geçmeden kaydırma riskine karşı ilk karede hareket + ekran yakın çekim.",
     "nicheBridge": "Niş: renk sıralama / puzzle izleyicisi · Köprü: \"tatmin edici\" ASMR kitlesi.",
-    "formatHalfLifeDays": 28,
+    "formatHalfLifeDays": 21,
     "outlierThreshold": 3
   },
   "playbookHooks": [
@@ -109,28 +109,31 @@
     "hook-satisfying-pour"
   ],
   "priceCheck": {
-    "ok": true,
+    "ok": false,
     "checked": true,
-    "removeAdsTr": "99,99 TL",
-    "removeAdsEn": "₺99.99",
-    "issues": []
+    "removeAdsTr": "59,99 TL",
+    "removeAdsEn": "₺59.99",
+    "issues": [
+      "Reklamları Kaldır TR fiyatı beklenen 99,99 TL değil: \"59,99 TL\"",
+      "Reklamları Kaldır EN fiyatı beklenen ₺99.99 değil: \"₺59.99\""
+    ]
   },
   "urlChecks": [
     {
       "url": "https://fithesap.vercel.app",
       "ok": true,
       "status": 200,
-      "ms": 207,
+      "ms": 107,
       "snippet": "",
-      "checkedAt": "2026-12-29T16:11:32.108Z"
+      "checkedAt": "2026-12-29T17:40:31.061Z"
     },
     {
       "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
       "ok": true,
       "status": 200,
-      "ms": 152,
+      "ms": 128,
       "snippet": "google.com, pub-4025339495685363, DIRECT, f08c47fec0942fa0 | ",
-      "checkedAt": "2026-12-29T16:11:32.260Z"
+      "checkedAt": "2026-12-29T17:40:31.189Z"
     }
   ]
 }
