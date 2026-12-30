@@ -1,6 +1,14 @@
 {
-  "tick_count": 36,
+  "tick_count": 37,
   "history": [
+    {
+      "ts": "2026-12-30T21:36:06.085Z",
+      "tick": 37,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
     {
       "ts": "2026-12-30T20:39:13.089Z",
       "tick": 36,
@@ -290,9 +298,9 @@
       "shotlist": "renders/raw/shotlist-2026-12-29.md"
     }
   ],
-  "last_tick_at": "2026-12-30T20:39:13.089Z",
-  "last_theme": "Obsidyen",
-  "last_hook": "wrong-move",
+  "last_tick_at": "2026-12-30T21:36:06.085Z",
+  "last_theme": "Gece",
+  "last_hook": "satisfying-pour",
   "last_scenario": "renders/captions/scenario-2026-12-30.md",
   "last_shotlist": "renders/raw/shotlist-2026-12-30.md"
 }
