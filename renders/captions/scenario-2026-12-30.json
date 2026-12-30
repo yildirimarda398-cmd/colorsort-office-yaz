@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-30T05:49:09.464Z",
-  "tick": 21,
-  "theme": "Gece",
-  "themeId": "night",
+  "generatedAt": "2026-12-30T06:57:12.817Z",
+  "tick": 22,
+  "theme": "Mermer",
+  "themeId": "marble",
   "themeRotation": {
     "order": [
       "Gece",
@@ -10,16 +10,16 @@
       "Bakır",
       "Obsidyen"
     ],
-    "index": 0
+    "index": 1
   },
   "hook": {
-    "id": "satisfying-pour",
-    "title": "Tatmin edici dökme (ASMR)",
-    "hook": "\"Sesini aç, bunu izle 🔊\" — ilk karede renkli tüp yakın çekimi.",
-    "tension": "Tüp tüp ayrışan renkler, ritmik dökme; \"bir tane daha\" hissi.",
-    "payoff": "Tüm renkler gruplanır, puan/altın animasyonu, bölüm tamam.",
-    "cta": "\"Sen de dene — Renk Sıralama / Color Sort Pro (ID 6850831745).\"",
-    "audio": "Dökme + tık sesleri (tatmin edici ASMR), yumuşak arka plan."
+    "id": "ugc-challenge",
+    "title": "Arkadaş meydan okuması (UGC)",
+    "hook": "\"Arkadaşım bunu çözemeyince…\" — kameraya doğal, samimi anlatım.",
+    "tension": "Ekranı arkadaşa uzatma, \"bir hamle hakkın var\" gerilimi.",
+    "payoff": "Çözüm anı ve arkadaşın şaşkın tepkisi; gerçek oyun ekranı.",
+    "cta": "\"Arkadaşını etiketle, kim önce bitirir?\"",
+    "audio": "Samimi konuşma + oyun sesleri; trend ses kullanılmaz (telif)."
   },
   "platforms": [
     "tiktok",
@@ -35,22 +35,22 @@
     {
       "at": 0,
       "label": "Kanca",
-      "detail": "\"Sesini aç, bunu izle 🔊\" — ilk karede renkli tüp yakın çekimi."
+      "detail": "\"Arkadaşım bunu çözemeyince…\" — kameraya doğal, samimi anlatım."
     },
     {
       "at": 2,
       "label": "Gerilim",
-      "detail": "Tüp tüp ayrışan renkler, ritmik dökme; \"bir tane daha\" hissi."
+      "detail": "Ekranı arkadaşa uzatma, \"bir hamle hakkın var\" gerilimi."
     },
     {
       "at": 6,
       "label": "Çözüm",
-      "detail": "Tüm renkler gruplanır, puan/altın animasyonu, bölüm tamam."
+      "detail": "Çözüm anı ve arkadaşın şaşkın tepkisi; gerçek oyun ekranı."
     },
     {
       "at": 10,
       "label": "CTA",
-      "detail": "\"Sen de dene — Renk Sıralama / Color Sort Pro (ID 6850831745).\""
+      "detail": "\"Arkadaşını etiketle, kim önce bitirir?\""
     }
   ],
   "ruleBeatReference": [
@@ -75,7 +75,7 @@
       "detail": "Renk Sıralama / Color Sort Pro — App Store ID 6850831745; ekrana dokunma çağrısı."
     }
   ],
-  "caption": "\"Sesini aç, bunu izle 🔊\" — ilk karede renkli tüp yakın çekimi. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 59,99 TL / +600 119,99 TL / +1000 149,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici",
+  "caption": "\"Arkadaşım bunu çözemeyince…\" — kameraya doğal, samimi anlatım. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 59,99 TL / +600 119,99 TL / +1000 149,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici",
   "hashtags": [
     "#renksıralama",
     "#colorsort",
@@ -84,11 +84,11 @@
     "#reels",
     "#tatminedici"
   ],
-  "audio": "Dökme + tık sesleri (tatmin edici ASMR), yumuşak arka plan.",
-  "cta": "\"Sen de dene — Renk Sıralama / Color Sort Pro (ID 6850831745).\"",
+  "audio": "Samimi konuşma + oyun sesleri; trend ses kullanılmaz (telif).",
+  "cta": "\"Arkadaşını etiketle, kim önce bitirir?\"",
   "appStoreId": "6850831745",
-  "sourceCampaign": "colorsort_live_20261230_satisfying-pour",
-  "confidence": 0.83,
+  "sourceCampaign": "colorsort_live_20261230_ugc-challenge",
+  "confidence": 0.82,
   "dryRun": true,
   "externalPublish": false,
   "budget": {
@@ -101,7 +101,7 @@
     "primarySignal": "kaydetme (save) > paylaşım (share) > yorum (comment)",
     "negativeSignalGuard": "İlk 2 sn geçmeden kaydırma riskine karşı ilk karede hareket + ekran yakın çekim.",
     "nicheBridge": "Niş: renk sıralama / puzzle izleyicisi · Köprü: \"tatmin edici\" ASMR kitlesi.",
-    "formatHalfLifeDays": 28,
+    "formatHalfLifeDays": 14,
     "outlierThreshold": 3
   },
   "playbookHooks": [
@@ -120,17 +120,17 @@
       "url": "https://fithesap.vercel.app",
       "ok": true,
       "status": 200,
-      "ms": 170,
+      "ms": 324,
       "snippet": "",
-      "checkedAt": "2026-12-30T05:49:09.635Z"
+      "checkedAt": "2026-12-30T06:57:13.142Z"
     },
     {
       "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
       "ok": true,
       "status": 200,
-      "ms": 186,
+      "ms": 139,
       "snippet": "google.com, pub-4025339495685363, DIRECT, f08c47fec0942fa0 | ",
-      "checkedAt": "2026-12-30T05:49:09.821Z"
+      "checkedAt": "2026-12-30T06:57:13.281Z"
     }
   ]
 }
