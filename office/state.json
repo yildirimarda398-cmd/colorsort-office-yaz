@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-29T23:30:19.568Z",
+  "generatedAt": "2026-12-30T00:48:29.362Z",
   "app": {
     "name": "Renk Sıralama / Color Sort Pro",
     "appStoreId": "6850831745",
@@ -80,8 +80,8 @@
     ]
   },
   "approvals": {
-    "total": 6,
-    "pending": 6,
+    "total": 7,
+    "pending": 7,
     "pendingUnnotified": 0,
     "approved": 0,
     "rejected": 0,
@@ -158,6 +158,18 @@
         "notified": true,
         "approved_by": null,
         "approved_at": null
+      },
+      {
+        "id": "APR-2026-12-30-scenario-wrong-move",
+        "category": "social_scenario",
+        "summary": "Reels/TikTok senaryosu yayın onayı — Obsidyen · Tek yanlış hamle · 9:16/12 sn (renders/captions/scenario-2026-12-30.md; yayın kapalı, bütçe 0 TL).",
+        "confidence": 0.69,
+        "source_campaign": "colorsort_live_20261230_wrong-move",
+        "created_at": "2026-12-30T00:48:29.405Z",
+        "status": "PENDING",
+        "notified": true,
+        "approved_by": null,
+        "approved_at": null
       }
     ]
   },
@@ -219,12 +231,12 @@
     "competitorObservations": 4,
     "playbookActions": 0,
     "playbookProposed": 0,
-    "approvalsPending": 6,
-    "approvalsPendingUnnotified": 0,
+    "approvalsPending": 7,
+    "approvalsPendingUnnotified": 1,
     "rulesReady": 3,
     "rulesTotal": 3,
-    "liveTicks": 15,
-    "liveScenarios": 15,
+    "liveTicks": 16,
+    "liveScenarios": 16,
     "lastUrlCheckOk": true
   },
   "departments": [
@@ -728,18 +740,18 @@
   ],
   "recentLogs": [
     {
-      "ts": "2026-12-29T23:30:19.632Z",
+      "ts": "2026-12-30T00:48:29.405Z",
       "agent": "hook-ugc-variant",
       "action": "scenario_generated",
-      "note": "Yeni Reels/TikTok senaryosu: Bakır / Tema vitrini → renders/captions/scenario-2026-12-29.md + renders/raw/shotlist-2026-12-29.md (yayın kapalı, dry-run)",
+      "note": "Yeni Reels/TikTok senaryosu: Obsidyen / Tek yanlış hamle → renders/captions/scenario-2026-12-30.md + renders/raw/shotlist-2026-12-30.md (yayın kapalı, dry-run)",
       "dry_run": true,
       "simulated": false
     },
     {
-      "ts": "2026-12-29T23:30:19.632Z",
+      "ts": "2026-12-30T00:48:29.405Z",
       "agent": "social-manager",
       "action": "live_tick",
-      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Bakır · bütçe 0 TL kilitli",
+      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Obsidyen · bütçe 0 TL kilitli",
       "dry_run": true,
       "simulated": false
     },
@@ -785,8 +797,8 @@
     }
   ],
   "liveTick": {
-    "ts": "2026-12-29T23:30:19.632Z",
-    "tick": 15,
+    "ts": "2026-12-30T00:48:29.405Z",
+    "tick": 16,
     "dryRun": true,
     "externalSending": false,
     "urlChecks": [
@@ -794,26 +806,26 @@
         "url": "https://fithesap.vercel.app",
         "ok": true,
         "status": 200,
-        "ms": 142,
+        "ms": 150,
         "error": null
       },
       {
         "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
         "ok": true,
         "status": 200,
-        "ms": 79,
+        "ms": 38,
         "error": null
       }
     ],
     "priceCheckOk": true,
-    "theme": "Bakır",
-    "hook": "theme-showcase",
-    "hookTitle": "Tema vitrini",
-    "sourceCampaign": "colorsort_live_20261229_theme-showcase",
-    "confidence": 0.7,
-    "scenarioFile": "renders/captions/scenario-2026-12-29.md",
-    "shotFile": "renders/raw/shotlist-2026-12-29.md",
-    "plannedOutput": "renders/ready/reels_copper_theme-showcase.mp4",
+    "theme": "Obsidyen",
+    "hook": "wrong-move",
+    "hookTitle": "Tek yanlış hamle",
+    "sourceCampaign": "colorsort_live_20261230_wrong-move",
+    "confidence": 0.69,
+    "scenarioFile": "renders/captions/scenario-2026-12-30.md",
+    "shotFile": "renders/raw/shotlist-2026-12-30.md",
+    "plannedOutput": "renders/ready/reels_obsidian_wrong-move.mp4",
     "report": "reports/live-office-tick.md"
   }
 }
