@@ -1,22 +1,22 @@
 # Canlı Ofis Tick Raporu
 
 > **Durum:** DRY-RUN · dış DM/API gönderimi KAPALI · reklam bütçesi 0 TL (kilitli)
-> **Zaman:** 2026-12-30T09:17:40.012Z · tick #24 · Renk Sıralama / Color Sort Pro (App Store ID 6850831745)
+> **Zaman:** 2026-12-30T10:16:25.628Z · tick #25 · Renk Sıralama / Color Sort Pro (App Store ID 6850831745)
 
 ## 1) URL Kontrolleri (salt-okunur GET)
 | URL | Durum | HTTP | Süre | Not |
 |-----|-------|------|------|-----|
-| https://fithesap.vercel.app | ✅ OK | 200 | 204 ms |  |
-| https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt | ✅ OK | 200 | 41 ms | google.com, pub-4025339495685363, DIRECT, f08c47fec0942fa0 /  |
+| https://fithesap.vercel.app | ✅ OK | 200 | 322 ms |  |
+| https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt | ✅ OK | 200 | 253 ms | google.com, pub-4025339495685363, DIRECT, f08c47fec0942fa0 /  |
 
 ## 2) Yeni Senaryo + Çekim Taslağı
-- Tema (rotasyon): **Obsidyen** (`obsidian`) · Hook: **Tek yanlış hamle** (`wrong-move`)
+- Tema (rotasyon): **Gece** (`night`) · Hook: **Tatmin edici dökme (ASMR)** (`satisfying-pour`)
 - Format: 9:16 · 12 sn (10–15)
 - Senaryo: `renders/captions/scenario-2026-12-30.md` (+ `renders/captions/scenario-2026-12-30.json`)
 - Çekim taslağı: `renders/raw/shotlist-2026-12-30.md`
-- planlanan çıktı: `renders/ready/reels_obsidian_wrong-move.mp4` (yayın KAPALI)
-- `source_campaign`: `colorsort_live_20261230_wrong-move` · `confidence`: 0.8
-- Caption: "Bu tüpü 3 saniyede çözemezsin 👀" — el ekranda, tek yanlış dökme anı yakın çekim. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 59,99 TL / +600 119,99 TL / +1000 149,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici
+- planlanan çıktı: `renders/ready/reels_night_satisfying-pour.mp4` (yayın KAPALI)
+- `source_campaign`: `colorsort_live_20261230_satisfying-pour` · `confidence`: 0.79
+- Caption: "Sesini aç, bunu izle 🔊" — ilk karede renkli tüp yakın çekimi. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 59,99 TL / +600 119,99 TL / +1000 149,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici
 
 ## 3) Fiyat Tutarlılığı (game/adService.ts)
 - Sonuç: **TUTARLI ✅** 
