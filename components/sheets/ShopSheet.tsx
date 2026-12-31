@@ -161,6 +161,12 @@ export default function ShopSheet() {
         setMsg(lang === 'tr' ? 'Satın alma iptal edildi.' : 'Purchase cancelled.');
       } else if (result === 'unavailable') {
         setMsg(t(lang, 'storeUnavailable'));
+      } else if (result === 'pending') {
+        setMsg(
+          lang === 'tr'
+            ? "Satın alma tamamlandı, hak birkaç saniye içinde aktifleşmezse Geri Yükle'ye bas."
+            : "Purchase completed. If it doesn't become active within a few seconds, tap Restore Purchases."
+        );
       } else {
         setMsg(lang === 'tr' ? 'Satın alma tamamlanamadı. Lütfen tekrar dene.' : 'Purchase failed. Please try again.');
       }
@@ -173,15 +179,25 @@ export default function ShopSheet() {
     setRestoring(true);
     setMsg('');
     try {
-      const restored = await restorePurchases();
-      if (restored) {
+      const result = await restorePurchases();
+      if (result === 'success') {
         setRemoveAds(true);
         setMsg(lang === 'tr' ? 'Satın alımlar geri yüklendi.' : 'Purchases restored.', true);
+      } else if (result === 'error') {
+        setMsg(
+          lang === 'tr'
+            ? 'Geri yükleme sırasında hata oluştu. Lütfen tekrar dene.'
+            : 'Failed to restore purchases. Please try again.'
+        );
       } else {
         setMsg(lang === 'tr' ? 'Geri yüklenecek satın alma bulunamadı.' : 'No previous purchases found to restore.');
       }
     } catch {
-      setMsg(lang === 'tr' ? 'Geri yükleme sırasında hata oluştu.' : 'Failed to restore purchases.');
+      setMsg(
+        lang === 'tr'
+          ? 'Geri yükleme sırasında hata oluştu. Lütfen tekrar dene.'
+          : 'Failed to restore purchases. Please try again.'
+      );
     } finally {
       setRestoring(false);
     }

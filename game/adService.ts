@@ -41,6 +41,7 @@ const ENV_INTERSTITIAL = process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID;
 
 // Eksik env için platforma uygun Google test birim ID'si kullanılır (iOS ve Android
 // test ID'leri farklıdır; Android ID'si iOS'ta yükleme hatasına yol açar).
+// EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID yoksa iOS'ta güvenli Google test ID'si kullanılır: ca-app-pub-3940256099942544/4411468910 (release'te uyarı loglanır).
 export const AD_UNIT_IDS = resolveAdUnitIds(
   {
     rewarded: ENV_REWARDED,

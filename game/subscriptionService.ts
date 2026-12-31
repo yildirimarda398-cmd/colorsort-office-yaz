@@ -129,11 +129,12 @@ export const getProductPrices = async (productIds: string[]): Promise<ProductPri
   return prices;
 };
 
-export type PurchaseResult = 'success' | 'cancelled' | 'unavailable' | 'error';
+export type PurchaseResult = 'success' | 'cancelled' | 'unavailable' | 'pending' | 'error';
 
 /**
  * Tek seferlik ürün (noads, gold250, gold600, gold1000) satın alımı.
  * ensureConfigured() sonrası RevenueCat üzerinden gerçek StoreKit satın alması yapar.
+ * Satın alma tamamlanıp entitlement henüz customerInfo'ya yansımadıysa 'pending' döner.
  */
 export const purchaseProduct = async (
   productId: string,
@@ -146,8 +147,8 @@ export const purchaseProduct = async (
     const result = await Purchases.purchaseProduct(productId);
     const customerInfo = result?.customerInfo;
     if (verify && !verify(customerInfo)) {
-      console.warn(`Satın alma doğrulanamadı (${productId}): customerInfo'da hak bulunamadı.`);
-      return 'error';
+      console.warn(`Satın alma doğrulanamadı (${productId}): hak henüz customerInfo'da yok (gecikme olabilir).`);
+      return 'pending';
     }
     return 'success';
   } catch (e: any) {
@@ -176,16 +177,22 @@ export const purchasePackage = async (pkg: PurchasesPackage): Promise<boolean> =
   }
 };
 
-export const restorePurchases = async (): Promise<boolean> => {
-  if (isWeb) return false;
+export type RestoreResult = 'success' | 'none' | 'error';
+
+/**
+ * Satın alımları geri yükler. Ağ/API/konfigürasyon hatası 'error' döner; asla
+ * "geri yüklenecek satın alma bulunamadı" ('none') ile karıştırılmaz.
+ */
+export const restorePurchases = async (): Promise<RestoreResult> => {
+  if (isWeb) return 'none';
   const Purchases = await ensureConfigured();
-  if (!Purchases) return false;
+  if (!Purchases) return 'error';
   try {
     const customerInfo = await Purchases.restorePurchases();
-    return hasRemoveAdsEntitlement(customerInfo);
+    return hasRemoveAdsEntitlement(customerInfo) ? 'success' : 'none';
   } catch (e) {
     console.warn('Geri yükleme hatası:', e);
-    return false;
+    return 'error';
   }
 };
 

@@ -10,7 +10,7 @@
 
 ## Bizim İçin Çıkarımlar
 1. Hook: "Tek yanlış hamle" + "Tatmin edici dökme" varyantları test edilmeli (renders/captions/ taslakları).
-2. Mağaza: ASO alt başlıkta sakinleştirici/rahatlatıcı ton; IAP fiyatları (+250 59,99 TL, +600 119,99 TL, +1000 149,99 TL, Reklamları Kaldır 99 TL) tutarlı.
+2. Mağaza: ASO alt başlıkta sakinleştirici/rahatlatıcı ton; IAP fiyatları (+250 79,99 TL, +600 149,99 TL, +1000 199,99 TL, Reklamları Kaldır 99,99 TL) tutarlı.
 3. TestFlight: cinar, Team ve nokta gruplarına kısa davet + geri bildirim isteği.
 
 ## Açık Aksiyonlar (onay bekliyor)
