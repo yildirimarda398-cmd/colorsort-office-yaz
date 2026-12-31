@@ -62,3 +62,4 @@
 | 2026-12-31T18:41:25.330Z | 58 | Mermer | ugc-challenge | OK:200 / OK:200 | `renders/captions/scenario-2026-12-31.md` | `colorsort_live_20261231_ugc-challenge` | 0.84 |
 | 2026-12-31T19:39:59.155Z | 59 | Bakır | theme-showcase | OK:200 / OK:200 | `renders/captions/scenario-2026-12-31.md` | `colorsort_live_20261231_theme-showcase` | 0.83 |
 | 2026-12-31T20:34:20.373Z | 60 | Obsidyen | wrong-move | OK:200 / OK:200 | `renders/captions/scenario-2026-12-31.md` | `colorsort_live_20261231_wrong-move` | 0.82 |
+| 2026-12-31T21:31:52.010Z | 61 | Gece | satisfying-pour | OK:200 / OK:200 | `renders/captions/scenario-2026-12-31.md` | `colorsort_live_20261231_satisfying-pour` | 0.81 |

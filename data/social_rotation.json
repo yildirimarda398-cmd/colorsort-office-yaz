@@ -1,6 +1,14 @@
 {
-  "tick_count": 60,
+  "tick_count": 61,
   "history": [
+    {
+      "ts": "2026-12-31T21:31:52.010Z",
+      "tick": 61,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
     {
       "ts": "2026-12-31T20:34:20.373Z",
       "tick": 60,
@@ -312,19 +320,11 @@
       "hook": "ugc-challenge",
       "scenario": "renders/captions/scenario-2026-12-30.md",
       "shotlist": "renders/raw/shotlist-2026-12-30.md"
-    },
-    {
-      "ts": "2026-12-30T05:49:09.464Z",
-      "tick": 21,
-      "theme": "Gece",
-      "hook": "satisfying-pour",
-      "scenario": "renders/captions/scenario-2026-12-30.md",
-      "shotlist": "renders/raw/shotlist-2026-12-30.md"
     }
   ],
-  "last_tick_at": "2026-12-31T20:34:20.373Z",
-  "last_theme": "Obsidyen",
-  "last_hook": "wrong-move",
+  "last_tick_at": "2026-12-31T21:31:52.010Z",
+  "last_theme": "Gece",
+  "last_hook": "satisfying-pour",
   "last_scenario": "renders/captions/scenario-2026-12-31.md",
   "last_shotlist": "renders/raw/shotlist-2026-12-31.md"
 }
