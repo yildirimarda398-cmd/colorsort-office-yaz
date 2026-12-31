@@ -33,6 +33,10 @@
   },
   "budget": {
     "daily_budget_try": 0,
+    "active_budget_try": 0,
+    "reserve_budget_try": 500,
+    "reserve_status": "onaysız kilitli / rezerv",
+    "reserve_note": "500 TL reklam bütçesi yalnızca rezervdir — onaysız kilitli. Aktif/günlük bütçe 0 TL'dir; insan onayı olmadan harcanamaz.",
     "test_approval_required": true,
     "budget_scale_locked": true,
     "scale_rule": "Test onayı (insan) olmadan bütçe büyütme KİLİTLİ — 0 TL harcama, sadece dry-run plan.",
@@ -48,15 +52,15 @@
     "coin_packs": [
       {
         "coins": 250,
-        "price": "59,99 TL"
+        "price": "79,99 TL"
       },
       {
         "coins": 600,
-        "price": "119,99 TL"
+        "price": "149,99 TL"
       },
       {
         "coins": 1000,
-        "price": "149,99 TL"
+        "price": "199,99 TL"
       }
     ],
     "forbidden_products": [

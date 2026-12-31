@@ -323,13 +323,20 @@ const state = {
     removeAdsPrice: '99 TL',
     removeAdsStorePrice: '99,99 TL',
     coinPacks: [
-      { coins: 250, price: '59,99 TL' },
-      { coins: 600, price: '119,99 TL' },
-      { coins: 1000, price: '149,99 TL' },
+      { coins: 250, price: '79,99 TL' },
+      { coins: 600, price: '149,99 TL' },
+      { coins: 1000, price: '199,99 TL' },
     ],
   },
   dryRun: true,
   externalSending: false,
+  // 500 TL yalnızca rezervdir; onaysız kilitli. Aktif/harcanabilir reklam bütçesi 0 TL'dir.
+  budget: {
+    activeTry: 0,
+    reserveTry: 500,
+    status: 'onaysız kilitli / rezerv',
+    note: '500 TL reklam bütçesi yalnızca rezervdir — onaysız kilitli. Aktif bütçe 0 TL; insan onayı (Selim Bey) olmadan harcanamaz.',
+  },
   // Kill-switch: Selim Bey'in tüm otomatik aksiyonları durdurma anahtarı.
   // Bu scriptte yalnızca gösterge olarak yer alır; gerçek dış gönderim zaten kapalıdır.
   killSwitch: {

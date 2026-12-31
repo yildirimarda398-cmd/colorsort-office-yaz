@@ -654,7 +654,8 @@ export interface IapPack {
   priceLabelEn: string;
 }
 
-export const REMOVE_ADS_PRODUCT_ID = 'com.colorsortpro.remove_ads';
+// Tek kaynak: game/subscriptionService.ts (geri yükleme doğrulaması aynı ID'yi kullanır).
+export { REMOVE_ADS_PRODUCT_ID } from './subscriptionService';
 export const REMOVE_ADS_PRICE = '99,99 TL';
 export const REMOVE_ADS_PRICE_EN = '₺99.99';
 
@@ -663,31 +664,32 @@ export function getRemoveAdsPrice(lang: 'tr' | 'en'): string {
   return lang === 'en' ? REMOVE_ADS_PRICE_EN : REMOVE_ADS_PRICE;
 }
 
-// Altın paketleri: ürün ID'leri (productId) ve fiyat etiketleri App Store Connect'teki
-// mevcut ürün/kademelerle aynı kalır; yalnızca verilen altın miktarları güncellendi.
-//   Küçük: +250 altın (59,99 TL) · Orta: +600 altın (119,99 TL) · Büyük: +1000 altın (149,99 TL)
-// Büyük paketi App Store Connect'te 179,99 TL kademesine çekerseniz priceLabel'ı da
-// '179,99 TL' yapın.
+// Altın paketleri: ürün ID'leri App Store Connect / RevenueCat'teki ürünlerle eşleşir:
+//   Küçük: +250 altın · com.colorsortpro.gold250 (79,99 TL)
+//   Orta:  +600 altın · com.colorsortpro.gold600 (149,99 TL)
+//   Büyük: +1000 altın · com.colorsortpro.gold1000 (199,99 TL)
+// Fiyatlar App Store Connect TR kademeleriyle birebir eşleşir; ShopSheet önce
+// RevenueCat priceString'ini gösterir, buradakiler yalnızca fallback'tir.
 export const IAP_PACKS: IapPack[] = [
   {
     id: 'coins_s',
-    productId: 'com.colorsortpro.coins_250',
+    productId: 'com.colorsortpro.gold250',
     coins: 250,
-    priceLabel: '59,99 TL',
-    priceLabelEn: '₺59.99',
+    priceLabel: '79,99 TL',
+    priceLabelEn: '₺79.99',
   },
   {
     id: 'coins_m',
-    productId: 'com.colorsortpro.coins_750',
+    productId: 'com.colorsortpro.gold600',
     coins: 600,
-    priceLabel: '119,99 TL',
-    priceLabelEn: '₺119.99',
+    priceLabel: '149,99 TL',
+    priceLabelEn: '₺149.99',
   },
   {
     id: 'coins_l',
-    productId: 'com.colorsortpro.coins_2000',
+    productId: 'com.colorsortpro.gold1000',
     coins: 1000,
-    priceLabel: '149,99 TL',
-    priceLabelEn: '₺149.99',
+    priceLabel: '199,99 TL',
+    priceLabelEn: '₺199.99',
   },
 ];

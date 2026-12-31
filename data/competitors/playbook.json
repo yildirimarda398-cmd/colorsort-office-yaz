@@ -16,19 +16,19 @@
     "remove_ads_price": "99 TL",
     "coin_packs": [
       {
-        "product_id": "com.colorsortpro.coins_250",
+        "product_id": "com.colorsortpro.gold250",
         "coins": 250,
-        "price": "59,99 TL"
+        "price": "79,99 TL"
       },
       {
-        "product_id": "com.colorsortpro.coins_750",
+        "product_id": "com.colorsortpro.gold600",
         "coins": 600,
-        "price": "119,99 TL"
+        "price": "149,99 TL"
       },
       {
-        "product_id": "com.colorsortpro.coins_2000",
+        "product_id": "com.colorsortpro.gold1000",
         "coins": 1000,
-        "price": "149,99 TL"
+        "price": "199,99 TL"
       }
     ]
   },

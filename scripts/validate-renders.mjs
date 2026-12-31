@@ -24,7 +24,7 @@ const DATE_FILTER = dateArgIdx >= 0 ? args[dateArgIdx + 1] : null;
 const APP_NAME = 'Renk Sıralama / Color Sort Pro';
 const APP_STORE_ID = '6850831745';
 const REMOVE_ADS_SHORT = '99 TL';
-const COIN_PACKS = ['+250 59,99 TL', '+600 119,99 TL', '+1000 149,99 TL'];
+const COIN_PACKS = ['+250 79,99 TL', '+600 149,99 TL', '+1000 199,99 TL'];
 const HASHTAGS = ['#renksıralama', '#colorsort', '#renkbulmaca', '#puzzlegame', '#reels', '#tatminedici'];
 const THEME_ID = { Gece: 'night', Mermer: 'marble', Bakır: 'copper', Obsidyen: 'obsidian' };
 const HOOK_IDS = ['wrong-move', 'satisfying-pour', 'ugc-challenge', 'theme-showcase'];
@@ -84,7 +84,7 @@ if (adSrc) {
   const issues = [];
   if (!rmTr || !/99[,.]99/.test(rmTr)) issues.push(`Reklamları Kaldır TR fiyatı beklenen 99,99 TL değil: "${rmTr}"`);
   if (!rmEn || !/99[,.]99/.test(rmEn)) issues.push(`Reklamları Kaldır EN fiyatı beklenen ₺99.99 değil: "${rmEn}"`);
-  for (const [coins, price] of [[250, '59,99 TL'], [600, '119,99 TL'], [1000, '149,99 TL']]) {
+  for (const [coins, price] of [[250, '79,99 TL'], [600, '149,99 TL'], [1000, '199,99 TL']]) {
     const re = new RegExp(`coins:\\s*${coins}\\s*,[\\s\\S]{0,120}?priceLabel:\\s*'([^']+)'`);
     const found = (adSrc.match(re) || [])[1];
     if (found !== price) issues.push(`+${coins} fiyatı beklenen "${price}", bulunan "${found || 'yok'}"`);

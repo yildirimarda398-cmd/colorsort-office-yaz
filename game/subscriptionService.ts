@@ -1,11 +1,18 @@
 import type { PurchasesPackage } from 'react-native-purchases';
 import { Platform, Linking } from 'react-native';
 
-// RevenueCat panelinden alacağın iOS Public API Key'i buraya yazacaksın
-const REVENUECAT_IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || 'appl_BURAYA_REVENUECAT_IOS_KEY_GELECEK';
+// RevenueCat panelinden alınan iOS Public API Key: EXPO_PUBLIC_REVENUECAT_IOS_KEY
+// (yerel .env veya EAS ortam değişkeni olarak verilir; build sırasında inline edilir).
+const REVENUECAT_IOS_API_KEY = (process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || '').trim();
 
 const isWeb = Platform.OS === 'web';
 const isIos = Platform.OS === 'ios';
+
+// Tek seferlik "Reklamları Kaldır" ürünü. RevenueCat'te bu ürün bir entitlement'a
+// bağlı olmasa da geri yükleme non-consumable ürün ID'sinden doğrulanabilir.
+export const REMOVE_ADS_PRODUCT_ID = 'com.colorsortpro.noads';
+
+let configured = false;
 
 // react-native-purchases web'de yok; sadece native platformlarda ve
 // çalışma anında yüklenir, böylece web bundle'ı native modüle dokunmaz.
@@ -32,20 +39,43 @@ export function canUseMockStore(): boolean {
 }
 
 export const initSubscriptions = async (): Promise<void> => {
-  if (!isIos) return;
+  if (!isIos || configured) return;
   if (!REVENUECAT_IOS_API_KEY || REVENUECAT_IOS_API_KEY.includes('BURAYA')) return;
   const Purchases = await loadPurchases();
   if (!Purchases?.configure) return;
   try {
     await Purchases.configure({ apiKey: REVENUECAT_IOS_API_KEY });
+    configured = true;
   } catch (e) {
     console.warn('RevenueCat başlatılamadı:', e);
   }
 };
 
+/** Satın alma/geri yükleme çağrılarından önce RevenueCat'in configure edildiğinden emin olur. */
+async function ensureConfigured(): Promise<any | null> {
+  if (!isIos) return null;
+  if (!configured) await initSubscriptions();
+  return configured ? loadPurchases() : null;
+}
+
+/** Reklamları Kaldır hakkı: RevenueCat'te 'premium' entitlement'ı veya ürün ID'si ile doğrulanır. */
+function hasRemoveAdsEntitlement(customerInfo: any): boolean {
+  if (typeof customerInfo?.entitlements?.active?.['premium'] !== 'undefined') return true;
+  const ids: unknown = customerInfo?.allPurchasedProductIdentifiers;
+  if (Array.isArray(ids) && ids.includes(REMOVE_ADS_PRODUCT_ID)) return true;
+  const nonSubs: unknown = customerInfo?.nonSubscriptionTransactions;
+  if (
+    Array.isArray(nonSubs) &&
+    nonSubs.some((tx: any) => tx?.productIdentifier === REMOVE_ADS_PRODUCT_ID)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export const getSubscriptionPackages = async (): Promise<PurchasesPackage[]> => {
   if (isWeb) return [];
-  const Purchases = await loadPurchases();
+  const Purchases = await ensureConfigured();
   if (!Purchases) return [];
   try {
     const offerings = await Purchases.getOfferings();
@@ -59,13 +89,85 @@ export const getSubscriptionPackages = async (): Promise<PurchasesPackage[]> => 
   }
 };
 
+export type ProductPriceMap = Record<string, string>;
+
+/**
+ * Ürünlerin yerelleştirilmiş fiyat metnini (StoreKit/RevenueCat `priceString`)
+ * döndürür: { [productId]: '₺79,99' }. Mağaza ekranı bu değeri sabit
+ * fallback etiketlerin önünde kullanır; hata/çevrimdışı durumda {} döner.
+ */
+export const getProductPrices = async (productIds: string[]): Promise<ProductPriceMap> => {
+  if (isWeb || productIds.length === 0) return {};
+  const Purchases = await ensureConfigured();
+  if (!Purchases) return {};
+  const prices: ProductPriceMap = {};
+  try {
+    if (typeof Purchases.getProducts === 'function') {
+      const products = await Purchases.getProducts(productIds);
+      for (const product of products || []) {
+        const id = product?.identifier ?? product?.productIdentifier;
+        const price = product?.priceString;
+        if (id && price) prices[id] = price;
+      }
+    }
+  } catch (e) {
+    console.warn('Ürün fiyatları alınamadı:', e);
+  }
+  if (Object.keys(prices).length === 0) {
+    try {
+      const offerings = await Purchases.getOfferings();
+      const packages = offerings?.current?.availablePackages || [];
+      for (const pkg of packages) {
+        const id = pkg?.product?.identifier;
+        const price = pkg?.product?.priceString;
+        if (id && price) prices[id] = price;
+      }
+    } catch {
+      // Fiyat göstermek opsiyoneldir; fallback etiketler kullanılır.
+    }
+  }
+  return prices;
+};
+
+export type PurchaseResult = 'success' | 'cancelled' | 'unavailable' | 'error';
+
+/**
+ * Tek seferlik ürün (noads, gold250, gold600, gold1000) satın alımı.
+ * ensureConfigured() sonrası RevenueCat üzerinden gerçek StoreKit satın alması yapar.
+ */
+export const purchaseProduct = async (
+  productId: string,
+  verify?: (customerInfo: any) => boolean
+): Promise<PurchaseResult> => {
+  if (isWeb) return 'unavailable';
+  const Purchases = await ensureConfigured();
+  if (!Purchases?.purchaseProduct) return 'unavailable';
+  try {
+    const result = await Purchases.purchaseProduct(productId);
+    const customerInfo = result?.customerInfo;
+    if (verify && !verify(customerInfo)) {
+      console.warn(`Satın alma doğrulanamadı (${productId}): customerInfo'da hak bulunamadı.`);
+      return 'error';
+    }
+    return 'success';
+  } catch (e: any) {
+    if (e?.userCancelled) return 'cancelled';
+    console.warn(`Satın alma hatası (${productId}):`, e);
+    return 'error';
+  }
+};
+
+/** Reklamları Kaldır satın alımı: başarı yalnızca hasRemoveAdsEntitlement() doğrulamasıyla kabul edilir. */
+export const purchaseRemoveAds = (): Promise<PurchaseResult> =>
+  purchaseProduct(REMOVE_ADS_PRODUCT_ID, hasRemoveAdsEntitlement);
+
 export const purchasePackage = async (pkg: PurchasesPackage): Promise<boolean> => {
   if (isWeb) return false;
-  const Purchases = await loadPurchases();
+  const Purchases = await ensureConfigured();
   if (!Purchases) return false;
   try {
     const { customerInfo } = await Purchases.purchasePackage(pkg);
-    return typeof customerInfo?.entitlements?.active?.['premium'] !== 'undefined';
+    return hasRemoveAdsEntitlement(customerInfo);
   } catch (e: any) {
     if (!e?.userCancelled) {
       console.warn('Satın alma hatası:', e);
@@ -76,11 +178,11 @@ export const purchasePackage = async (pkg: PurchasesPackage): Promise<boolean> =
 
 export const restorePurchases = async (): Promise<boolean> => {
   if (isWeb) return false;
-  const Purchases = await loadPurchases();
+  const Purchases = await ensureConfigured();
   if (!Purchases) return false;
   try {
     const customerInfo = await Purchases.restorePurchases();
-    return typeof customerInfo?.entitlements?.active?.['premium'] !== 'undefined';
+    return hasRemoveAdsEntitlement(customerInfo);
   } catch (e) {
     console.warn('Geri yükleme hatası:', e);
     return false;

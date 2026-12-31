@@ -34,7 +34,7 @@ App Store ID 6850831745 vitrinini (başlık, alt başlık, anahtar kelime, 1.1.0
 
 ## Kurallar
 - Uygulama kodu, fiyat veya ürün ID'si DEĞİŞTİRİLMEZ; yalnızca raporlanır.
-- Reklamları Kaldır 99 TL / 99,99 TL, +250/+600/+1000 altın paketleri 59,99/119,99/149,99 TL tutarlı olmalı; gold500 yoktur.
+- Reklamları Kaldır 99 TL / 99,99 TL, +250/+600/+1000 altın paketleri 79,99/149,99/199,99 TL tutarlı olmalı; gold500 yoktur.
 - Uydurma sıralama/indirme iddiası ve keyword stuffing yok.
 - Gerçek dış gönderim (DM, e-posta, API, mağaza yayını, reklam bütçesi) varsayılan olarak KAPALIDIR; tüm otomasyon dry-run ve insan onayı kapılıdır.
 
@@ -48,5 +48,5 @@ Dry-run: denetim raporu ve öneri listesi üretir; mağaza metni, fiyat, kod vey
 - Instagram/sosyal hesap: @renk.sralama.app
 - TestFlight grupları: cinar, Team, nokta
 - "Reklamları Kaldır" (com.colorsortpro.remove_ads): App Store görsel/etiketlerinde **99,99 TL**, kısa bağlamda **99 TL** — her iki gösterim tutarlılık kontrolünden geçirilir; tek seferlik satın alma, abonelik yok.
-- Altın paketleri (tek seferlik): +250 → 59,99 TL (coins_250) · +600 → 119,99 TL (coins_750) · +1000 → 149,99 TL (coins_2000). `gold500` / Altin 500 ürünü yoktur.
+- Altın paketleri (tek seferlik): +250 → 79,99 TL (gold250) · +600 → 149,99 TL (gold600) · +1000 → 199,99 TL (gold1000). `gold500` / Altin 500 ürünü yoktur; ürün ID'leri gold250 / gold600 / gold1000'dir.
 - Gerçek dış gönderim (DM, e-posta, API, mağaza yayını) KAPALI; tüm otomasyon dry-run + insan onayı kapılıdır.

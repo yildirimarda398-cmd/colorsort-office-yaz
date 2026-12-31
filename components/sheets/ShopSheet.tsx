@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, Modal, Platform } from 'react-native';
 import { useGame } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
 import { THEMES } from '../../game/themes';
-import { IAP_PACKS, ENABLE_IAP_AND_ADS, getRemoveAdsPrice } from '../../game/adService';
-import { canUseMockStore } from '../../game/subscriptionService';
+import { IAP_PACKS, ENABLE_IAP_AND_ADS, REMOVE_ADS_PRODUCT_ID, getRemoveAdsPrice } from '../../game/adService';
+import type { IapPack } from '../../game/adService';
+import { canUseMockStore, getProductPrices, purchaseProduct, purchaseRemoveAds, restorePurchases } from '../../game/subscriptionService';
 import { getProfile, clearProfile } from '../../game/profile';
 import { deleteLeaderboardProfile, deleteLeagueEntry } from '../../game/leaderboardService';
 import { getSoundDiagnostics } from '../../game/soundService';
@@ -35,12 +36,30 @@ export default function ShopSheet() {
   const soundDiag = getSoundDiagnostics();
   const theme = useMemo(() => getTheme(themeId), [themeId]);
   const [storeMsg, setStoreMsg] = useState('');
+  const [storeMsgOk, setStoreMsgOk] = useState(false);
+  const [purchasing, setPurchasing] = useState<string | null>(null);
   const [legalTab, setLegalTab] = useState<'privacy' | 'kvkk' | 'terms' | null>(null);
   const [deleteMsg, setDeleteMsg] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [reminderMsg, setReminderMsg] = useState('');
-
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  // RevenueCat/StoreKit'ten gelen yerelleştirilmiş fiyat metinleri (varsa sabit etiketin önüne geçer).
+  const [storePrices, setStorePrices] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!ENABLE_IAP_AND_ADS) return;
+    let cancelled = false;
+    const productIds = [...IAP_PACKS.map((p) => p.productId), REMOVE_ADS_PRODUCT_ID];
+    void getProductPrices(productIds).then((prices) => {
+      if (!cancelled && Object.keys(prices).length > 0) setStorePrices(prices);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const packPriceLabel = (pack: IapPack) =>
+    storePrices[pack.productId] || (lang === 'en' ? pack.priceLabelEn : pack.priceLabel);
+  const removeAdsPriceLabel = () => storePrices[REMOVE_ADS_PRODUCT_ID] || getRemoveAdsPrice(lang);
   // Günlük hatırlatma anahtarı: açarken gerekirse bildirim izni istenir.
   const toggleReminders = async () => {
     if (notificationsEnabled) {
@@ -88,22 +107,85 @@ export default function ShopSheet() {
   // iOS/Android (dev/TestFlight dahil) her zaman true; yalnızca web'de false.
   const remindersSupported = isLocalNotificationSupported(Platform.OS);
 
-  const buyCoins = (amount: number) => {
-    if (!mockAllowed) {
-      setStoreMsg(t(lang, 'storeUnavailable'));
-      return;
-    }
-    addCoins(amount);
+  const setMsg = (text: string, ok = false) => {
+    setStoreMsg(text);
+    setStoreMsgOk(ok);
   };
 
-  const buyRemoveAds = () => {
-    if (!mockAllowed) {
-      setStoreMsg(t(lang, 'storeUnavailable'));
+  // Mock store yalnızca canUseMockStore() (dev + web veya açık test bayrağı) iken çalışır;
+  // aksi halde RevenueCat gerçek satın alma akışı kullanılır.
+  const buyCoins = async (pack: IapPack) => {
+    if (purchasing) return;
+    setMsg('');
+    const addedText = lang === 'tr'
+      ? `+${pack.coins} altın hesabına eklendi.`
+      : `+${pack.coins} coins added.`;
+    if (mockAllowed) {
+      addCoins(pack.coins);
+      setMsg(addedText, true);
       return;
     }
-    setRemoveAds(true);
+    setPurchasing(pack.id);
+    try {
+      const result = await purchaseProduct(pack.productId);
+      if (result === 'success') {
+        addCoins(pack.coins);
+        setMsg(addedText, true);
+      } else if (result === 'cancelled') {
+        setMsg(lang === 'tr' ? 'Satın alma iptal edildi.' : 'Purchase cancelled.');
+      } else if (result === 'unavailable') {
+        setMsg(t(lang, 'storeUnavailable'));
+      } else {
+        setMsg(lang === 'tr' ? 'Satın alma tamamlanamadı. Lütfen tekrar dene.' : 'Purchase failed. Please try again.');
+      }
+    } finally {
+      setPurchasing(null);
+    }
   };
 
+  const buyRemoveAds = async () => {
+    if (removeAds || purchasing) return;
+    setMsg('');
+    if (mockAllowed) {
+      setRemoveAds(true);
+      setMsg(lang === 'tr' ? 'Reklamlar kaldırıldı.' : 'Ads removed.', true);
+      return;
+    }
+    setPurchasing(REMOVE_ADS_PRODUCT_ID);
+    try {
+      const result = await purchaseRemoveAds();
+      if (result === 'success') {
+        setRemoveAds(true);
+        setMsg(lang === 'tr' ? 'Reklamlar kaldırıldı.' : 'Ads removed.', true);
+      } else if (result === 'cancelled') {
+        setMsg(lang === 'tr' ? 'Satın alma iptal edildi.' : 'Purchase cancelled.');
+      } else if (result === 'unavailable') {
+        setMsg(t(lang, 'storeUnavailable'));
+      } else {
+        setMsg(lang === 'tr' ? 'Satın alma tamamlanamadı. Lütfen tekrar dene.' : 'Purchase failed. Please try again.');
+      }
+    } finally {
+      setPurchasing(null);
+    }
+  };
+  const handleRestorePurchases = async () => {
+    if (restoring) return;
+    setRestoring(true);
+    setMsg('');
+    try {
+      const restored = await restorePurchases();
+      if (restored) {
+        setRemoveAds(true);
+        setMsg(lang === 'tr' ? 'Satın alımlar geri yüklendi.' : 'Purchases restored.', true);
+      } else {
+        setMsg(lang === 'tr' ? 'Geri yüklenecek satın alma bulunamadı.' : 'No previous purchases found to restore.');
+      }
+    } catch {
+      setMsg(lang === 'tr' ? 'Geri yükleme sırasında hata oluştu.' : 'Failed to restore purchases.');
+    } finally {
+      setRestoring(false);
+    }
+  };
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container}>
       {/* Ayarlar en üstte: küçük ekranlarda tema/satın alma listesinin altında kaybolmasın. */}
@@ -162,28 +244,29 @@ export default function ShopSheet() {
             {IAP_PACKS.map((pack) => (
               <Pressable
                 key={pack.id}
-                style={[s.packCard, { backgroundColor: theme.panel, borderColor: theme.border }]}
-                onPress={() => buyCoins(pack.coins)}
+                disabled={purchasing !== null}
+                style={[s.packCard, { backgroundColor: theme.panel, borderColor: theme.border }, purchasing === pack.id && { opacity: 0.6 }]}
+                onPress={() => void buyCoins(pack)}
               >
                 <Text style={s.packCoins}>+{pack.coins}</Text>
                 <Text style={s.packPrice}>
-                  {lang === 'en' ? pack.priceLabelEn : pack.priceLabel}
+                  {packPriceLabel(pack)}
                 </Text>
               </Pressable>
             ))}
           </View>
-          {storeMsg ? <Text style={s.storeMsg}>{storeMsg}</Text> : null}
+          {storeMsg ? <Text style={[s.storeMsg, storeMsgOk && s.storeMsgOk]}>{storeMsg}</Text> : null}
 
           <View style={[s.divider, { backgroundColor: theme.border }]} />
           <Pressable
-            disabled={removeAds}
-            style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }, removeAds && { opacity: 0.75 }]}
-            onPress={buyRemoveAds}
+            disabled={removeAds || purchasing === REMOVE_ADS_PRODUCT_ID}
+            style={[s.rowBtn, { backgroundColor: theme.panel, borderColor: theme.border }, (removeAds || purchasing === REMOVE_ADS_PRODUCT_ID) && { opacity: 0.75 }]}
+            onPress={() => void buyRemoveAds()}
           >
             <View style={s.rowInfo}>
               <Text style={s.rowTitle}>{t(lang, 'removeAds')}</Text>
               <Text style={s.rowDesc}>{t(lang, 'removeAdsDesc')}</Text>
-              {!removeAds ? <Text style={s.priceTag}>{getRemoveAdsPrice(lang)}</Text> : null}
+              {!removeAds ? <Text style={s.priceTag}>{removeAdsPriceLabel()}</Text> : null}
             </View>
             <View style={[s.removeAdsAction, removeAds && { backgroundColor: 'transparent' }]}>
               <Text style={[s.removeAdsActionText, removeAds && { color: '#F8FAFC' }]}>
@@ -192,6 +275,18 @@ export default function ShopSheet() {
             </View>
           </Pressable>
           <Text style={s.purchaseNote}>{t(lang, 'oneTimePurchaseNote')}</Text>
+          <Pressable
+            disabled={restoring}
+            style={[s.restoreBtn, { borderColor: theme.border }, restoring && { opacity: 0.5 }]}
+            onPress={() => void handleRestorePurchases()}
+            accessibilityRole="button"
+          >
+            <Text style={s.restoreBtnText}>
+              {restoring
+                ? lang === 'tr' ? 'Geri yükleniyor…' : 'Restoring…'
+                : lang === 'tr' ? 'Satın alımları geri yükle' : 'Restore purchases'}
+            </Text>
+          </Pressable>
 
           <View style={[s.divider, { backgroundColor: theme.border }]} />
         </>
@@ -336,6 +431,8 @@ const s = StyleSheet.create({
   packPrice: { color: '#94A3B8', fontSize: 11, fontWeight: '600', marginTop: 4 },
   priceTag: { color: '#FDE047', fontSize: 13, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
   purchaseNote: { color: '#94A3B8', fontSize: 11, lineHeight: 16, marginTop: 8 },
+  restoreBtn: { marginTop: 10, borderWidth: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
+  restoreBtnText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
   divider: { height: 1, marginVertical: 16 },
   rowBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 8 },
   rowInfo: { flex: 1, minWidth: 0 },
@@ -365,6 +462,7 @@ const s = StyleSheet.create({
   switchKnobOn: { alignSelf: 'flex-end' },
   switchKnobOff: { alignSelf: 'flex-start' },
   storeMsg: { color: '#F87171', fontSize: 12, fontWeight: '700', marginTop: 10, textAlign: 'center' },
+  storeMsgOk: { color: '#4ADE80' },
   legalRow: { flexDirection: 'row', gap: 8 },
   legalBtn: { flex: 1, borderWidth: 1, borderRadius: 12, paddingVertical: 11, alignItems: 'center' },
   legalBtnText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },

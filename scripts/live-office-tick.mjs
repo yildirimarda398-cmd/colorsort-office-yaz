@@ -44,7 +44,7 @@ const APP = {
   supportEmail: 'iletisim.colorsortpro@gmail.com',
   supportSite: 'renk-siralama-destekk-6o5k.vercel.app',
   removeAdsPrice: '99 TL',
-  coinPacks: ['+250 59,99 TL', '+600 119,99 TL', '+1000 149,99 TL'],
+  coinPacks: ['+250 79,99 TL', '+600 149,99 TL', '+1000 199,99 TL'],
 };
 
 const readJson = (rel, fallback = null) => {
@@ -111,7 +111,7 @@ function checkPriceConsistency() {
   const rmEn = (src.match(/REMOVE_ADS_PRICE_EN\s*=\s*'([^']+)'/) || [])[1];
   if (!rmTr || !/99[,.]99/.test(rmTr)) issues.push(`Reklamları Kaldır TR fiyatı beklenen 99,99 TL değil: "${rmTr}"`);
   if (!rmEn || !/99[,.]99/.test(rmEn)) issues.push(`Reklamları Kaldır EN fiyatı beklenen ₺99.99 değil: "${rmEn}"`);
-  for (const [coins, price] of [[250, '59,99 TL'], [600, '119,99 TL'], [1000, '149,99 TL']]) {
+  for (const [coins, price] of [[250, '79,99 TL'], [600, '149,99 TL'], [1000, '199,99 TL']]) {
     const re = new RegExp(`coins:\\s*${coins}\\s*,[\\s\\S]{0,120}?priceLabel:\\s*'([^']+)'`);
     const found = (src.match(re) || [])[1];
     if (found !== price) issues.push(`+${coins} fiyatı beklenen "${price}", bulunan "${found || 'yok'}"`);
@@ -447,7 +447,7 @@ ${checks.map(checkLine).join('\n')}
 
 ## 3) Fiyat Tutarlılığı (game/adService.ts)
 - Sonuç: **${priceCheck.ok ? 'TUTARLI ✅' : 'UYARI ⚠️'}** ${priceCheck.checked ? '' : '(kontrol yapılamadı)'}
-${priceCheck.issues && priceCheck.issues.length ? priceCheck.issues.map((i) => `- ⚠️ ${i}`).join('\n') : '- Reklamları Kaldır: 99,99 TL (TR) / ₺99.99 (EN) · +250 59,99 TL · +600 119,99 TL · +1000 149,99 TL · gold500 yok'}
+${priceCheck.issues && priceCheck.issues.length ? priceCheck.issues.map((i) => `- ⚠️ ${i}`).join('\n') : '- Reklamları Kaldır: 99,99 TL (TR) / ₺99.99 (EN) · +250 79,99 TL · +600 149,99 TL · +1000 199,99 TL · gold500 yok'}
 
 ## 4) Kural Dosyaları
 ${rulesPresent.map((r) => `- ${r.ok ? '✅' : '❌'} \`${r.file}\``).join('\n')}

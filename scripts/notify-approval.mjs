@@ -92,15 +92,31 @@ if (!pending.length) {
   process.exit(0);
 }
 
-const lines = pending.slice(0, 10).map(
-  (i, idx) =>
-    `${idx + 1}) [${i.id}] (${i.category || 'genel'}) ${i.summary}\n   confidence: ${i.confidence ?? '-'} · source_campaign: ${i.source_campaign || '-'}`
-);
+// Özet metninden dosya yollarını ve tekrar eden güvenlik notunu ayıkla; Telegram
+// mesajı kayıt başına tek satır olarak kısa kalsın.
+function cleanSummary(summary) {
+  let s = String(summary ?? '').replace(/\s+/g, ' ').trim();
+  // Parantez içindeki dosya yolu / "yayın kapalı, bütçe 0 TL" notlarını kaldır.
+  s = s.replace(
+    /\s*\([^)]*(?:renders\/|\.(?:md|json|mp4|png|jpe?g|html)\b|yayın kapalı|bütçe 0\s*TL)[^)]*\)/gi,
+    ''
+  );
+  // Parantez dışında kalan dosya yollarını da kaldır.
+  s = s.replace(/`?[\w./-]*renders\/[\w./-]+`?/gi, '');
+  return s.replace(/\s+([.,;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+}
+
+const lines = pending
+  .slice(0, 10)
+  .map(
+    (i, idx) =>
+      `${idx + 1}) [${i.id}] (${i.category || 'genel'}) ${cleanSummary(i.summary)}`
+  );
 const message =
   `🔔 Renk Sıralama — Onay Kuyruğu: ${pending.length} yeni PENDING kayıt\n` +
   lines.join('\n') +
   (pending.length > 10 ? `\n… ve ${pending.length - 10} kayıt daha` : '') +
-  `\n\nDış DM/yayın/reklam bütçesi KAPALI (0 TL). Onay: Selim Bey (gm-director).`;
+  `\n\n0 TL · Yayın kapalı`;
 
 const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
