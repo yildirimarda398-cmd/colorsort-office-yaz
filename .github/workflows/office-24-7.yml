@@ -10,6 +10,11 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+    inputs:
+      approval_notify_test:
+        description: 'Onay bildirimi testi: kısa Telegram mesajını gönderir (kuyruğu değiştirmez, varsayılan kapalı)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -68,6 +73,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: node scripts/notify-approval.mjs
+
+      - name: 5d) Onay bildirimi testi — sadece workflow_dispatch (kuyruğu değiştirmez)
+        if: github.event_name == 'workflow_dispatch' && inputs.approval_notify_test == true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node scripts/notify-approval.mjs --test-message
 
       - name: 6) Dry-run / dış gönderim kapalı kontrolü
         run: |

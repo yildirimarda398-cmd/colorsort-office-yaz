@@ -1,0 +1,79 @@
+name: Reels Publish (manuel, tek seferlik, onay kapılı)
+
+# GÜVENLİK:
+#   - cron/schedule/push tetikleyicisi YOKTUR. Yalnızca manuel workflow_dispatch.
+#   - Varsayılan önizleme adımı API çağrısı yapmaz (dry-run).
+#   - Gerçek yayın yalnızca `confirm_publish=true` AÇIK ONAY BAYRAĞI + kuyrukta
+#     APPROVED durumundaki `approval_id` ile çalışır; tek bir Reels yayınlar:
+#     POST /{ig-user-id}/media (media_type=REELS) -> status_code=FINISHED -> POST /media_publish
+#   - Video kaynağı dışarıdan erişilebilir HTTPS MP4 URL olmalıdır.
+#   - Aktif reklam bütçesi 0 TL / dryRun=true / externalSending=false kilitleri bu workflow'u etkilemez;
+#     bu workflow yalnızca açık insan onayıyla çalışan yayın hedefidir.
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_id:
+        description: 'Onay kuyruğundaki APPROVED kayıt ID (ör. APR-2026-12-31-...)'
+        required: true
+        type: string
+      video_url:
+        description: 'Dışarıdan erişilebilir HTTPS MP4 URL'
+        required: true
+        type: string
+      caption:
+        description: 'Reels caption metni'
+        required: true
+        type: string
+      confirm_publish:
+        description: 'AÇIK ONAY: true ise TEK Reels yayınlanır (varsayılan false = yayın yok)'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reels-publish-single
+  cancel-in-progress: false
+
+jobs:
+  publish-single-reel:
+    name: Tek Reels yayını (onay kapılı)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Node 24 kur
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: 1) Önizleme / doğrulama (DRY-RUN — API çağrısı yok)
+        env:
+          APPROVAL_ID: ${{ inputs.approval_id }}
+          VIDEO_URL: ${{ inputs.video_url }}
+          REEL_CAPTION: ${{ inputs.caption }}
+        run: |
+          node scripts/publish-reels.mjs --dry-run \
+            --approval-id "$APPROVAL_ID" \
+            --video-url "$VIDEO_URL" \
+            --caption "$REEL_CAPTION"
+
+      - name: 2) Tek Reels yayınla — yalnızca confirm_publish=true
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm_publish == true
+        env:
+          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
+          INSTAGRAM_GRAPH_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_GRAPH_ACCESS_TOKEN }}
+          INSTAGRAM_GRAPH_API_VERSION: ${{ vars.INSTAGRAM_GRAPH_API_VERSION }}
+          APPROVAL_ID: ${{ inputs.approval_id }}
+          VIDEO_URL: ${{ inputs.video_url }}
+          REEL_CAPTION: ${{ inputs.caption }}
+        run: |
+          node scripts/publish-reels.mjs --confirm-approval \
+            --approval-id "$APPROVAL_ID" \
+            --video-url "$VIDEO_URL" \
+            --caption "$REEL_CAPTION"

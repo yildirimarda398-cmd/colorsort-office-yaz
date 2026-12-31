@@ -13,8 +13,9 @@
 // bütçesi harcaması YAPMAZ. Bildirim gönderilen kayıtlar notified:true olur.
 //
 // Kullanım:
-//   node scripts/notify-approval.mjs            → yeni PENDING kayıtları bildirir
-//   node scripts/notify-approval.mjs --has-new  → yeni PENDING varsa exit 0, yoksa exit 1 (değişiklik yapmaz)
+//   node scripts/notify-approval.mjs                 → yeni PENDING kayıtları bildirir
+//   node scripts/notify-approval.mjs --has-new       → yeni PENDING varsa exit 0, yoksa exit 1 (değişiklik yapmaz)
+//   node scripts/notify-approval.mjs --test-message  → kısa mesaj formatını test eder; kuyruk kayıtlarını DEĞİŞTİRMEZ
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +29,7 @@ const STATE_FILE = P('office', 'state.json');
 
 const argv = process.argv.slice(2);
 const hasNewOnly = argv.includes('--has-new');
+const testMessageOnly = argv.includes('--test-message');
 
 function readQueue() {
   if (!fs.existsSync(QUEUE_FILE)) return { version: 1, items: [] };
@@ -87,10 +89,17 @@ if (hasNewOnly) {
   process.exit(pending.length > 0 ? 0 : 1);
 }
 
-if (!pending.length) {
+if (!pending.length && !testMessageOnly) {
   console.log('Yeni PENDING onay kaydı yok — bildirim gönderilmedi.');
   process.exit(0);
 }
+
+// Test modu: gerçek PENDING varsa onları, yoksa tek sentetik kaydı kullanır.
+// Format gerçek bildirimle aynıdır; kuyruk dosyasına yazılmaz.
+const testItems = pending.length
+  ? pending
+  : [{ id: 'APR-TEST-001', category: 'test', summary: 'Telegram onay mesajı test kaydı.' }];
+const messageItems = testMessageOnly ? testItems : pending;
 
 // Özet metninden dosya yollarını ve tekrar eden güvenlik notunu ayıkla; Telegram
 // mesajı kayıt başına tek satır olarak kısa kalsın.
@@ -106,16 +115,16 @@ function cleanSummary(summary) {
   return s.replace(/\s+([.,;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }
 
-const lines = pending
+const lines = messageItems
   .slice(0, 10)
   .map(
     (i, idx) =>
       `${idx + 1}) [${i.id}] (${i.category || 'genel'}) ${cleanSummary(i.summary)}`
   );
 const message =
-  `🔔 Renk Sıralama — Onay Kuyruğu: ${pending.length} yeni PENDING kayıt\n` +
+  `🔔 Renk Sıralama — Onay Kuyruğu: ${messageItems.length} yeni PENDING kayıt\n` +
   lines.join('\n') +
-  (pending.length > 10 ? `\n… ve ${pending.length - 10} kayıt daha` : '') +
+  (messageItems.length > 10 ? `\n… ve ${messageItems.length - 10} kayıt daha` : '') +
   `\n\n0 TL · Yayın kapalı`;
 
 const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
@@ -195,30 +204,38 @@ if (!sentVia && discord) {
 }
 
 if (sentVia) {
-  for (const it of pending) {
-    it.notified = true;
-    it.notified_at = ts;
-    it.notified_via = sentVia;
+  if (testMessageOnly) {
+    console.log(`[TEST] Bildirim gönderildi (${sentVia}) — kuyruk kayıtları değiştirilmedi.`);
+  } else {
+    for (const it of pending) {
+      it.notified = true;
+      it.notified_at = ts;
+      it.notified_via = sentVia;
+    }
+    writeQueue(queue);
+    fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+    fs.appendFileSync(LOG_FILE, `[${ts}] channel=${sentVia} pending=${pending.length} ids=${pending.map((i) => i.id).join(',')} — GÖNDERİLDİ\n`);
+    console.log(`Bildirim gönderildi (${sentVia}) — ${pending.length} kayıt notified=true yapıldı.`);
   }
-  writeQueue(queue);
-  fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
-  fs.appendFileSync(LOG_FILE, `[${ts}] channel=${sentVia} pending=${pending.length} ids=${pending.map((i) => i.id).join(',')} — GÖNDERİLDİ\n`);
-  console.log(`Bildirim gönderildi (${sentVia}) — ${pending.length} kayıt notified=true yapıldı.`);
 } else {
   // Token yok ya da gönderim başarısız: hata vermeden log'a yaz. Log'a düşen kayıtlar
   // tekrar tekrar log spam'i yapmaması için notified_via=log ile işaretlenir.
   const reason = attempted.length
     ? `gonderim_basarisiz (denenen: ${attempted.join(',')})`
     : `kanal_yok (eksik: ${telegramMissing.join(',')}, DISCORD_WEBHOOK_URL)`;
-  logFallback('log', reason);
-  for (const it of pending) {
-    it.notified = true;
-    it.notified_at = ts;
-    it.notified_via = 'log';
+  logFallback('log', testMessageOnly ? `test_${reason}` : reason);
+  if (testMessageOnly) {
+    console.log('[TEST] Kanal yok/başarısız — mesaj yalnızca reports/approval-notifications.log dosyasına yazıldı; kuyruk değiştirilmedi.');
+  } else {
+    for (const it of pending) {
+      it.notified = true;
+      it.notified_at = ts;
+      it.notified_via = 'log';
+    }
+    writeQueue(queue);
+    console.log('Not: bildirim kanalı yok/başarısız — kayıtlar reports/approval-notifications.log dosyasına yazıldı.');
   }
-  writeQueue(queue);
-  console.log('Not: bildirim kanalı yok/başarısız — kayıtlar reports/approval-notifications.log dosyasına yazıldı.');
 }
 
-syncStateApprovals(queue);
+if (!testMessageOnly) syncStateApprovals(queue);
 console.log('Dış DM/yayın/reklam bütçesi: KAPALI (0 TL).');
