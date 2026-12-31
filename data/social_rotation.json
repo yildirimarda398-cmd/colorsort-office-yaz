@@ -1,13 +1,317 @@
 {
-  "tick_count": 11,
+  "tick_count": 49,
   "history": [
     {
-      "ts": "2026-12-31T10:54:29.621Z",
-      "tick": 11,
+      "ts": "2026-12-31T10:17:58.716Z",
+      "tick": 49,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T09:18:07.941Z",
+      "tick": 48,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T08:11:39.637Z",
+      "tick": 47,
       "theme": "Bakır",
       "hook": "theme-showcase",
       "scenario": "renders/captions/scenario-2026-12-31.md",
       "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T06:59:10.945Z",
+      "tick": 46,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T05:49:38.481Z",
+      "tick": 45,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T04:51:43.664Z",
+      "tick": 44,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T03:47:53.132Z",
+      "tick": 43,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T02:46:39.652Z",
+      "tick": 42,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T01:54:18.336Z",
+      "tick": 41,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-31T00:46:06.138Z",
+      "tick": 40,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
+    {
+      "ts": "2026-12-30T23:32:08.751Z",
+      "tick": 39,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T22:36:22.465Z",
+      "tick": 38,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T21:36:06.085Z",
+      "tick": 37,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T20:39:13.089Z",
+      "tick": 36,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T19:46:09.687Z",
+      "tick": 35,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T18:42:57.848Z",
+      "tick": 34,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T17:39:47.961Z",
+      "tick": 33,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T17:25:36.070Z",
+      "tick": 32,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T16:41:56.200Z",
+      "tick": 31,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T15:44:16.193Z",
+      "tick": 30,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T14:48:04.154Z",
+      "tick": 29,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T13:30:36.849Z",
+      "tick": 28,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T12:09:52.013Z",
+      "tick": 27,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T11:12:15.001Z",
+      "tick": 26,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T10:16:25.628Z",
+      "tick": 25,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T09:17:40.012Z",
+      "tick": 24,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T08:05:06.051Z",
+      "tick": 23,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T06:57:12.817Z",
+      "tick": 22,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T05:49:09.464Z",
+      "tick": 21,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T04:51:38.860Z",
+      "tick": 20,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T03:49:09.016Z",
+      "tick": 19,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T02:49:02.146Z",
+      "tick": 18,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T01:56:10.408Z",
+      "tick": 17,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-30T00:48:29.405Z",
+      "tick": 16,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-30.md",
+      "shotlist": "renders/raw/shotlist-2026-12-30.md"
+    },
+    {
+      "ts": "2026-12-29T23:30:19.632Z",
+      "tick": 15,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-29.md",
+      "shotlist": "renders/raw/shotlist-2026-12-29.md"
+    },
+    {
+      "ts": "2026-12-29T22:30:52.666Z",
+      "tick": 14,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-29.md",
+      "shotlist": "renders/raw/shotlist-2026-12-29.md"
+    },
+    {
+      "ts": "2026-12-29T21:36:49.324Z",
+      "tick": 13,
+      "theme": "Gece",
+      "hook": "satisfying-pour",
+      "scenario": "renders/captions/scenario-2026-12-29.md",
+      "shotlist": "renders/raw/shotlist-2026-12-29.md"
+    },
+    {
+      "ts": "2026-12-29T20:39:31.139Z",
+      "tick": 12,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2026-12-29.md",
+      "shotlist": "renders/raw/shotlist-2026-12-29.md"
+    },
+    {
+      "ts": "2026-12-29T19:46:02.424Z",
+      "tick": 11,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2026-12-29.md",
+      "shotlist": "renders/raw/shotlist-2026-12-29.md"
     },
     {
       "ts": "2026-12-29T19:34:29.793Z",
@@ -16,83 +320,11 @@
       "hook": "ugc-challenge",
       "scenario": "renders/captions/scenario-2026-12-29.md",
       "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T19:34:12.777Z",
-      "tick": 9,
-      "theme": "Gece",
-      "hook": "satisfying-pour",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T19:07:58.407Z",
-      "tick": 8,
-      "theme": "Obsidyen",
-      "hook": "wrong-move",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T18:55:17.477Z",
-      "tick": 7,
-      "theme": "Bakır",
-      "hook": "theme-showcase",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T18:45:32.814Z",
-      "tick": 6,
-      "theme": "Mermer",
-      "hook": "ugc-challenge",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T18:44:17.765Z",
-      "tick": 5,
-      "theme": "Gece",
-      "hook": "satisfying-pour",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T17:40:30.953Z",
-      "tick": 4,
-      "theme": "Obsidyen",
-      "hook": "wrong-move",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T16:44:56.579Z",
-      "tick": 3,
-      "theme": "Bakır",
-      "hook": "theme-showcase",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T16:21:18.739Z",
-      "tick": 2,
-      "theme": "Mermer",
-      "hook": "ugc-challenge",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
-    },
-    {
-      "ts": "2026-12-29T16:11:31.899Z",
-      "tick": 1,
-      "theme": "Gece",
-      "hook": "satisfying-pour",
-      "scenario": "renders/captions/scenario-2026-12-29.md",
-      "shotlist": "renders/raw/shotlist-2026-12-29.md"
     }
   ],
-  "last_tick_at": "2026-12-31T10:54:29.621Z",
-  "last_theme": "Bakır",
-  "last_hook": "theme-showcase",
+  "last_tick_at": "2026-12-31T10:17:58.716Z",
+  "last_theme": "Gece",
+  "last_hook": "satisfying-pour",
   "last_scenario": "renders/captions/scenario-2026-12-31.md",
   "last_shotlist": "renders/raw/shotlist-2026-12-31.md"
 }
