@@ -1,6 +1,14 @@
 {
-  "tick_count": 57,
+  "tick_count": 58,
   "history": [
+    {
+      "ts": "2026-12-31T18:41:25.330Z",
+      "tick": 58,
+      "theme": "Mermer",
+      "hook": "ugc-challenge",
+      "scenario": "renders/captions/scenario-2026-12-31.md",
+      "shotlist": "renders/raw/shotlist-2026-12-31.md"
+    },
     {
       "ts": "2026-12-31T17:41:38.763Z",
       "tick": 57,
@@ -312,19 +320,11 @@
       "hook": "theme-showcase",
       "scenario": "renders/captions/scenario-2026-12-30.md",
       "shotlist": "renders/raw/shotlist-2026-12-30.md"
-    },
-    {
-      "ts": "2026-12-30T02:49:02.146Z",
-      "tick": 18,
-      "theme": "Mermer",
-      "hook": "ugc-challenge",
-      "scenario": "renders/captions/scenario-2026-12-30.md",
-      "shotlist": "renders/raw/shotlist-2026-12-30.md"
     }
   ],
-  "last_tick_at": "2026-12-31T17:41:38.763Z",
-  "last_theme": "Gece",
-  "last_hook": "satisfying-pour",
+  "last_tick_at": "2026-12-31T18:41:25.330Z",
+  "last_theme": "Mermer",
+  "last_hook": "ugc-challenge",
   "last_scenario": "renders/captions/scenario-2026-12-31.md",
   "last_shotlist": "renders/raw/shotlist-2026-12-31.md"
 }
