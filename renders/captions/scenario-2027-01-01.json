@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2027-01-01T12:09:02.760Z",
-  "tick": 75,
-  "theme": "Bakır",
-  "themeId": "copper",
+  "generatedAt": "2027-01-01T13:30:20.866Z",
+  "tick": 76,
+  "theme": "Obsidyen",
+  "themeId": "obsidian",
   "themeRotation": {
     "order": [
       "Gece",
@@ -10,16 +10,16 @@
       "Bakır",
       "Obsidyen"
     ],
-    "index": 2
+    "index": 3
   },
   "hook": {
-    "id": "theme-showcase",
-    "title": "Tema vitrini",
-    "hook": "\"Oyunun görünümünü değiştirince…\" — tema geçişi ekran kaydı.",
-    "tension": "Aynı bölüm farklı temada; renk okunabilirliği ve atmosfer.",
-    "payoff": "Gece/Mermer/Bakır/Obsidyen arasında geçiş; sakinleştirici final.",
-    "cta": "\"Hangi tema sende? Renk Sıralama — App Store.\"",
-    "audio": "Yumuşak ambient + arayüz tık sesleri."
+    "id": "wrong-move",
+    "title": "Tek yanlış hamle",
+    "hook": "\"Bu tüpü 3 saniyede çözemezsin 👀\" — el ekranda, tek yanlış dökme anı yakın çekim.",
+    "tension": "Karışık tüpler; yanlış renk dökme riski, samimi \"eyvah\" tepkisi.",
+    "payoff": "Doğru tüp seçimi, renkler sırayla dökülür; tatmin edici tamamlanma.",
+    "cta": "\"Sıra sende — Renk Sıralama, App Store'da.\"",
+    "audio": "Doğal oda sesi + dökme ASMR (telifsiz/sentetik)."
   },
   "platforms": [
     "tiktok",
@@ -35,22 +35,22 @@
     {
       "at": 0,
       "label": "Kanca",
-      "detail": "\"Oyunun görünümünü değiştirince…\" — tema geçişi ekran kaydı."
+      "detail": "\"Bu tüpü 3 saniyede çözemezsin 👀\" — el ekranda, tek yanlış dökme anı yakın çekim."
     },
     {
       "at": 2,
       "label": "Gerilim",
-      "detail": "Aynı bölüm farklı temada; renk okunabilirliği ve atmosfer."
+      "detail": "Karışık tüpler; yanlış renk dökme riski, samimi \"eyvah\" tepkisi."
     },
     {
       "at": 6,
       "label": "Çözüm",
-      "detail": "Gece/Mermer/Bakır/Obsidyen arasında geçiş; sakinleştirici final."
+      "detail": "Doğru tüp seçimi, renkler sırayla dökülür; tatmin edici tamamlanma."
     },
     {
       "at": 10,
       "label": "CTA",
-      "detail": "\"Hangi tema sende? Renk Sıralama — App Store.\""
+      "detail": "\"Sıra sende — Renk Sıralama, App Store'da.\""
     }
   ],
   "ruleBeatReference": [
@@ -75,7 +75,7 @@
       "detail": "Renk Sıralama / Color Sort Pro — App Store ID 6850831745; ekrana dokunma çağrısı."
     }
   ],
-  "caption": "\"Oyunun görünümünü değiştirince…\" — tema geçişi ekran kaydı. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 79,99 TL / +600 149,99 TL / +1000 199,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici",
+  "caption": "\"Bu tüpü 3 saniyede çözemezsin 👀\" — el ekranda, tek yanlış dökme anı yakın çekim. Renkleri tüplere sırala! 🎮 Renk Sıralama / Color Sort Pro — App Store (ID 6850831745). Reklamları Kaldır 99 TL (tek seferlik, abonelik yok) · Altın: +250 79,99 TL / +600 149,99 TL / +1000 199,99 TL. #renksıralama #colorsort #renkbulmaca #puzzlegame #reels #tatminedici",
   "hashtags": [
     "#renksıralama",
     "#colorsort",
@@ -84,11 +84,11 @@
     "#reels",
     "#tatminedici"
   ],
-  "audio": "Yumuşak ambient + arayüz tık sesleri.",
-  "cta": "\"Hangi tema sende? Renk Sıralama — App Store.\"",
+  "audio": "Doğal oda sesi + dökme ASMR (telifsiz/sentetik).",
+  "cta": "\"Sıra sende — Renk Sıralama, App Store'da.\"",
   "appStoreId": "6850831745",
-  "sourceCampaign": "colorsort_live_20270101_theme-showcase",
-  "confidence": 0.67,
+  "sourceCampaign": "colorsort_live_20270101_wrong-move",
+  "confidence": 0.66,
   "dryRun": true,
   "externalPublish": false,
   "budget": {
@@ -101,7 +101,7 @@
     "primarySignal": "kaydetme (save) > paylaşım (share) > yorum (comment)",
     "negativeSignalGuard": "İlk 2 sn geçmeden kaydırma riskine karşı ilk karede hareket + ekran yakın çekim.",
     "nicheBridge": "Niş: renk sıralama / puzzle izleyicisi · Köprü: \"tatmin edici\" ASMR kitlesi.",
-    "formatHalfLifeDays": 30,
+    "formatHalfLifeDays": 21,
     "outlierThreshold": 3
   },
   "playbookHooks": [
@@ -120,17 +120,17 @@
       "url": "https://fithesap.vercel.app",
       "ok": true,
       "status": 200,
-      "ms": 373,
+      "ms": 158,
       "snippet": "",
-      "checkedAt": "2027-01-01T12:09:03.134Z"
+      "checkedAt": "2027-01-01T13:30:21.025Z"
     },
     {
       "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
       "ok": true,
       "status": 200,
-      "ms": 223,
+      "ms": 118,
       "snippet": "google.com, pub-4025339495685363, DIRECT, f08c47fec0942fa0 | ",
-      "checkedAt": "2027-01-01T12:09:03.357Z"
+      "checkedAt": "2027-01-01T13:30:21.143Z"
     }
   ]
 }
