@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2027-01-01T17:33:21.714Z",
+  "generatedAt": "2027-01-01T18:40:52.286Z",
   "app": {
     "name": "Renk Sıralama / Color Sort Pro",
     "appStoreId": "6850831745",
@@ -277,7 +277,7 @@
         "id": "APR-2027-01-01-scenario-satisfying-pour",
         "category": "social_scenario",
         "summary": "Reels/TikTok senaryosu yayın onayı — Gece · Tatmin edici dökme (ASMR) · 9:16/12 sn (renders/captions/scenario-2027-01-01.md; yayın kapalı, bütçe 0 TL).",
-        "confidence": 0.84,
+        "confidence": 0.8,
         "source_campaign": "colorsort_live_20270101_satisfying-pour",
         "created_at": "2027-01-01T01:59:10.521Z",
         "status": "PENDING",
@@ -373,7 +373,7 @@
     "approvalsPendingUnnotified": 0,
     "rulesReady": 3,
     "rulesTotal": 3,
-    "liveTicks": 80,
+    "liveTicks": 81,
     "liveScenarios": 40,
     "lastUrlCheckOk": true
   },
@@ -878,18 +878,18 @@
   ],
   "recentLogs": [
     {
-      "ts": "2027-01-01T17:33:21.763Z",
+      "ts": "2027-01-01T18:40:52.330Z",
       "agent": "hook-ugc-variant",
       "action": "scenario_generated",
-      "note": "Yeni Reels/TikTok senaryosu: Obsidyen / Tek yanlış hamle → renders/captions/scenario-2027-01-01.md + renders/raw/shotlist-2027-01-01.md (yayın kapalı, dry-run)",
+      "note": "Yeni Reels/TikTok senaryosu: Gece / Tatmin edici dökme (ASMR) → renders/captions/scenario-2027-01-01.md + renders/raw/shotlist-2027-01-01.md (yayın kapalı, dry-run)",
       "dry_run": true,
       "simulated": false
     },
     {
-      "ts": "2027-01-01T17:33:21.763Z",
+      "ts": "2027-01-01T18:40:52.330Z",
       "agent": "social-manager",
       "action": "live_tick",
-      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Obsidyen · bütçe 0 TL kilitli",
+      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Gece · bütçe 0 TL kilitli",
       "dry_run": true,
       "simulated": false
     },
@@ -935,8 +935,8 @@
     }
   ],
   "liveTick": {
-    "ts": "2027-01-01T17:33:21.763Z",
-    "tick": 80,
+    "ts": "2027-01-01T18:40:52.330Z",
+    "tick": 81,
     "dryRun": true,
     "externalSending": false,
     "urlChecks": [
@@ -944,26 +944,26 @@
         "url": "https://fithesap.vercel.app",
         "ok": true,
         "status": 200,
-        "ms": 190,
+        "ms": 138,
         "error": null
       },
       {
         "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
         "ok": true,
         "status": 200,
-        "ms": 169,
+        "ms": 53,
         "error": null
       }
     ],
     "priceCheckOk": true,
-    "theme": "Obsidyen",
-    "hook": "wrong-move",
-    "hookTitle": "Tek yanlış hamle",
-    "sourceCampaign": "colorsort_live_20270101_wrong-move",
-    "confidence": 0.81,
+    "theme": "Gece",
+    "hook": "satisfying-pour",
+    "hookTitle": "Tatmin edici dökme (ASMR)",
+    "sourceCampaign": "colorsort_live_20270101_satisfying-pour",
+    "confidence": 0.8,
     "scenarioFile": "renders/captions/scenario-2027-01-01.md",
     "shotFile": "renders/raw/shotlist-2027-01-01.md",
-    "plannedOutput": "renders/ready/reels_obsidian_wrong-move.mp4",
+    "plannedOutput": "renders/ready/reels_night_satisfying-pour.mp4",
     "report": "reports/live-office-tick.md"
   }
 }
