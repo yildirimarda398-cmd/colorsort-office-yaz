@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2027-01-01T01:59:10.488Z",
+  "generatedAt": "2027-01-01T02:52:25.603Z",
   "app": {
     "name": "Renk Sıralama / Color Sort Pro",
     "appStoreId": "6850831745",
@@ -86,8 +86,8 @@
     ]
   },
   "approvals": {
-    "total": 16,
-    "pending": 16,
+    "total": 17,
+    "pending": 17,
     "pendingUnnotified": 0,
     "approved": 0,
     "rejected": 0,
@@ -284,6 +284,18 @@
         "notified": true,
         "approved_by": null,
         "approved_at": null
+      },
+      {
+        "id": "APR-2027-01-01-scenario-ugc-challenge",
+        "category": "social_scenario",
+        "summary": "Reels/TikTok senaryosu yayın onayı — Mermer · Arkadaş meydan okuması (UGC) · 9:16/12 sn (renders/captions/scenario-2027-01-01.md; yayın kapalı, bütçe 0 TL).",
+        "confidence": 0.76,
+        "source_campaign": "colorsort_live_20270101_ugc-challenge",
+        "created_at": "2027-01-01T02:52:25.701Z",
+        "status": "PENDING",
+        "notified": true,
+        "approved_by": null,
+        "approved_at": null
       }
     ]
   },
@@ -345,11 +357,11 @@
     "competitorObservations": 4,
     "playbookActions": 0,
     "playbookProposed": 0,
-    "approvalsPending": 16,
+    "approvalsPending": 17,
     "approvalsPendingUnnotified": 1,
     "rulesReady": 3,
     "rulesTotal": 3,
-    "liveTicks": 65,
+    "liveTicks": 66,
     "liveScenarios": 40,
     "lastUrlCheckOk": true
   },
@@ -854,18 +866,18 @@
   ],
   "recentLogs": [
     {
-      "ts": "2027-01-01T01:59:10.521Z",
+      "ts": "2027-01-01T02:52:25.701Z",
       "agent": "hook-ugc-variant",
       "action": "scenario_generated",
-      "note": "Yeni Reels/TikTok senaryosu: Gece / Tatmin edici dökme (ASMR) → renders/captions/scenario-2027-01-01.md + renders/raw/shotlist-2027-01-01.md (yayın kapalı, dry-run)",
+      "note": "Yeni Reels/TikTok senaryosu: Mermer / Arkadaş meydan okuması (UGC) → renders/captions/scenario-2027-01-01.md + renders/raw/shotlist-2027-01-01.md (yayın kapalı, dry-run)",
       "dry_run": true,
       "simulated": false
     },
     {
-      "ts": "2027-01-01T01:59:10.521Z",
+      "ts": "2027-01-01T02:52:25.701Z",
       "agent": "social-manager",
       "action": "live_tick",
-      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Gece · bütçe 0 TL kilitli",
+      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Mermer · bütçe 0 TL kilitli",
       "dry_run": true,
       "simulated": false
     },
@@ -911,8 +923,8 @@
     }
   ],
   "liveTick": {
-    "ts": "2027-01-01T01:59:10.521Z",
-    "tick": 65,
+    "ts": "2027-01-01T02:52:25.701Z",
+    "tick": 66,
     "dryRun": true,
     "externalSending": false,
     "urlChecks": [
@@ -920,26 +932,26 @@
         "url": "https://fithesap.vercel.app",
         "ok": true,
         "status": 200,
-        "ms": 158,
+        "ms": 217,
         "error": null
       },
       {
         "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
         "ok": true,
         "status": 200,
-        "ms": 126,
+        "ms": 166,
         "error": null
       }
     ],
     "priceCheckOk": true,
-    "theme": "Gece",
-    "hook": "satisfying-pour",
-    "hookTitle": "Tatmin edici dökme (ASMR)",
-    "sourceCampaign": "colorsort_live_20270101_satisfying-pour",
-    "confidence": 0.77,
+    "theme": "Mermer",
+    "hook": "ugc-challenge",
+    "hookTitle": "Arkadaş meydan okuması (UGC)",
+    "sourceCampaign": "colorsort_live_20270101_ugc-challenge",
+    "confidence": 0.76,
     "scenarioFile": "renders/captions/scenario-2027-01-01.md",
     "shotFile": "renders/raw/shotlist-2027-01-01.md",
-    "plannedOutput": "renders/ready/reels_night_satisfying-pour.mp4",
+    "plannedOutput": "renders/ready/reels_marble_ugc-challenge.mp4",
     "report": "reports/live-office-tick.md"
   }
 }
