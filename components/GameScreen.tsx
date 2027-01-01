@@ -67,6 +67,7 @@ import {
   type AdResult,
 } from '../game/adService';
 import { playSound } from '../game/soundService';
+import { shouldGrantReward } from '../game/adPolicy';
 
 type SheetId = 'rewards' | 'quests' | 'league' | 'shop' | 'levels' | null;
 
@@ -156,6 +157,8 @@ export default function GameScreen() {
   const continueBusyRef = useRef(false);
   // "Devam Et" reklam oturumu: modal kapatılınca/yeniden başlatılınca artar.
   const adSessionRef = useRef(0);
+  // Aynı anda yalnızca tek reklam oturumu (ödüllü reklam çift tetikleme kilidi).
+  const adBusyRef = useRef(false);
   // "gameover_continue_tube" ödüllü reklamının anlık durumu: buton metni buna göre değişir.
   const continueAdStatus = useSyncExternalStore(subscribeRewardedAd, () =>
     getRewardedStatus('continue_tube')
@@ -170,6 +173,8 @@ export default function GameScreen() {
   const [pointBonus, setPointBonus] = useState(0);
   const [pointTotal, setPointTotal] = useState(0);
   const [doubled, setDoubled] = useState(false);
+  // 2x altın ödülünün senkron çift uygulanmasını engelleyen ref aynası.
+  const doubledRef = useRef(false);
   const [noUndoBonus, setNoUndoBonus] = useState(false);
   const [pourKey, setPourKey] = useState(0);
   const [toast, setToast] = useState('');
@@ -218,6 +223,7 @@ export default function GameScreen() {
     setUsedUndo(false);
     setWinOpen(false);
     setDoubled(false);
+    doubledRef.current = false;
     lastMoveRef.current = null;
     // Yeni tahta: hamle sayacı, süre, deneme sayısı ve kombo sıfırlanır.
     movesRef.current = 0;
@@ -267,6 +273,7 @@ export default function GameScreen() {
     setHistory([]);
     setUsedUndo(false);
     setDoubled(false);
+    doubledRef.current = false;
     lastMoveRef.current = null;
     movesRef.current = 0;
     setMoves(0);
@@ -348,9 +355,21 @@ export default function GameScreen() {
 
   const startAd = useCallback(
     async (onReward: () => void, placement: 'double_gold' | 'continue_tube' = 'double_gold') => {
-      // Reklamları kaldırma satın alınmışsa reklam gerekmez, ödül doğrudan verilir.
+      // Çift tetikleme engeli: aynı anda tek reklam/ödül oturumu çalışır.
+      if (adBusyRef.current) return;
+      const session = adSessionRef.current;
+      // Reklamları kaldırma satın alınmışsa reklam GÖSTERİLMEZ; oturum hâlâ
+      // geçerliyse ödül doğrudan uygulanır (mevcut ücretsiz devam hakkı korunur).
       if (g.removeAds) {
-        onReward();
+        adBusyRef.current = true;
+        try {
+          if (adSessionRef.current === session) onReward();
+        } finally {
+          // Hızlı ardışık dokunuşlarda aynı ödülün iki kez uygulanmasını önle.
+          setTimeout(() => {
+            adBusyRef.current = false;
+          }, 250);
+        }
         return;
       }
       if (!ENABLE_IAP_AND_ADS) {
@@ -358,6 +377,7 @@ export default function GameScreen() {
         showToast(t(lang, 'adFallbackReward'), 2400);
         return;
       }
+      adBusyRef.current = true;
       let res: AdResult | undefined;
       try {
         res = await showRewardedAd(placement, (ms) => setAdRemaining(ms));
@@ -366,15 +386,23 @@ export default function GameScreen() {
         console.warn('[ads] startAd beklenmedik hata:', err);
         res = { rewarded: false, fallback: false, reason: 'error' };
       } finally {
+        adBusyRef.current = false;
         setAdRemaining(null);
       }
-      if (res?.rewarded) {
+      // Bu arada Anında Tekrar / Yeniden Başlat / Kapat yapıldıysa geç gelen ödül uygulanmaz.
+      if (adSessionRef.current !== session) return;
+      // Ödül yalnızca gerçekten kazanıldıysa verilir; fallback/sahte sonuç asla ödül vermez.
+      if (shouldGrantReward(res)) {
         onReward();
         return;
       }
       if (res?.reason === 'closed_early') {
         // Kullanıcı ödülü almadan kapattı: ödül verilmez, kısa bilgi gösterilir.
         showToast(t(lang, 'adClosedEarly'));
+        return;
+      }
+      if (res?.reason === 'busy') {
+        // Zaten açık bir reklam oturumu var: ek ödül/kesinti yok.
         return;
       }
       // Reklam hazır değil / yüklenemedi / hata / zaman aşımı: ÖDÜL VERİLMEZ.
@@ -753,8 +781,12 @@ export default function GameScreen() {
   };
 
   const onDoubleReward = () => {
+    // 2x altın yalnızca bir kez uygulanır (senkron hızlı çift dokunuş + async reklam kilidi).
+    if (doubledRef.current) return;
     startAd(() => {
+      if (doubledRef.current) return;
       // placement varsayılanı: double_gold
+      doubledRef.current = true;
       g.addCoins(rewardCoins);
       setDoubled(true);
       showToast(t(lang, 'adReward'));

@@ -7,7 +7,13 @@ export default function AdOverlay({ remainingMs }: { remainingMs: number | null 
   const { lang } = useGame();
   if (remainingMs == null) return null;
   return (
-    <Modal transparent animationType="fade">
+    <Modal
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      // Reklam oturumu yalnızca servis sonucuyla kapanır; geri tuşu overlay'i yarıda kesemez.
+      onRequestClose={() => {}}
+    >
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <ActivityIndicator color="#EAB308" size="large" />

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TEST_AD_UNIT_IDS,
   isTestAdUnitId,
+  isValidAdUnitId,
   resolveAdUnitIds,
   testAdUnitId,
 } from '../game/adUnits';
@@ -60,4 +61,63 @@ test('isTestAdUnitId her iki platformun test ID’lerini tanır', () => {
   assert.equal(isTestAdUnitId(TEST_AD_UNIT_IDS.android.rewarded), true);
   assert.equal(isTestAdUnitId(TEST_AD_UNIT_IDS.android.interstitial), true);
   assert.equal(isTestAdUnitId('ca-app-pub-1111111111111111/1111111111'), false);
+});
+
+test('isValidAdUnitId boş/bozuk/yanlış formatlı ID’leri reddeder', () => {
+  assert.equal(isValidAdUnitId('ca-app-pub-1111111111111111/1111111111'), true);
+  assert.equal(isValidAdUnitId('  ca-app-pub-1111111111111111/1111111111  '), true);
+  assert.equal(isValidAdUnitId(TEST_AD_UNIT_IDS.ios.rewarded), true);
+  assert.equal(isValidAdUnitId(''), false);
+  assert.equal(isValidAdUnitId('   '), false);
+  assert.equal(isValidAdUnitId('abc'), false);
+  assert.equal(isValidAdUnitId('ca-app-pub-123'), false);
+  assert.equal(isValidAdUnitId('https://admob.google.com/123/456'), false);
+  assert.equal(isValidAdUnitId(null), false);
+  assert.equal(isValidAdUnitId(undefined), false);
+  assert.equal(isValidAdUnitId(12345), false);
+});
+
+test('resolveAdUnitIds boş/yanlış formatlı env değerlerini yok sayıp güvenli test ID’sine düşer', () => {
+  const real = 'ca-app-pub-1111111111111111/1111111111';
+  const ios = resolveAdUnitIds(
+    { rewarded: 'bozuk-id', rewardedContinue: '   ', interstitial: 'not-a-unit' },
+    'ios'
+  );
+  assert.deepEqual(ios, {
+    rewarded: TEST_AD_UNIT_IDS.ios.rewarded,
+    rewardedContinue: TEST_AD_UNIT_IDS.ios.rewarded,
+    interstitial: TEST_AD_UNIT_IDS.ios.interstitial,
+  });
+  // rewarded geçerli, rewardedContinue bozuk → rewarded'a düşer.
+  const iosMixed = resolveAdUnitIds({ rewarded: real, rewardedContinue: 'xyz' }, 'ios');
+  assert.equal(iosMixed.rewarded, real);
+  assert.equal(iosMixed.rewardedContinue, real);
+
+  const android = resolveAdUnitIds({ rewarded: 'ca-app-pub-abc/def', interstitial: '' }, 'android');
+  assert.equal(android.rewarded, TEST_AD_UNIT_IDS.android.rewarded);
+  assert.equal(android.interstitial, TEST_AD_UNIT_IDS.android.interstitial);
+});
+
+test('resolveAdUnitIds yanlış platforma ait test ID’sini doğru platform test ID’sine düzeltir', () => {
+  // iOS'ta Android rewarded test ID'si → iOS test ID'sine düşer.
+  const ios = resolveAdUnitIds(
+    {
+      rewarded: TEST_AD_UNIT_IDS.android.rewarded,
+      rewardedContinue: TEST_AD_UNIT_IDS.android.rewarded,
+      interstitial: TEST_AD_UNIT_IDS.android.interstitial,
+    },
+    'ios'
+  );
+  assert.deepEqual(ios, {
+    rewarded: TEST_AD_UNIT_IDS.ios.rewarded,
+    rewardedContinue: TEST_AD_UNIT_IDS.ios.rewarded,
+    interstitial: TEST_AD_UNIT_IDS.ios.interstitial,
+  });
+
+  // Android'de iOS interstitial test ID'si → Android test ID'sine düşer.
+  const android = resolveAdUnitIds({ interstitial: TEST_AD_UNIT_IDS.ios.interstitial }, 'android');
+  assert.equal(android.interstitial, TEST_AD_UNIT_IDS.android.interstitial);
+  // Doğru platformun kendi test ID'si kabul edilir.
+  const same = resolveAdUnitIds({ interstitial: TEST_AD_UNIT_IDS.android.interstitial }, 'android');
+  assert.equal(same.interstitial, TEST_AD_UNIT_IDS.android.interstitial);
 });

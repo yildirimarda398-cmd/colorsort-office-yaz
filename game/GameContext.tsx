@@ -10,7 +10,7 @@ import React, {
 import { AppState } from 'react-native';
 import * as store from './storage';
 import { localDateKey } from './date';
-import { initAds, preloadAllRewardedAds } from './adService';
+import { initAds, preloadAllRewardedAds, setAdsRemoved } from './adService';
 import { recordAppOpen } from './analytics';
 import { shouldRequestReview, recordReviewPrompt } from './reviewPrompt';
 import { requestStoreReview } from './reviewService';
@@ -182,6 +182,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setOwnedThemes(saved.ownedThemes);
       setObsidianUnlockedState(saved.obsidianUnlocked);
       setRemoveAdsState(saved.removeAds);
+      // Reklamları Kaldır kalıcı olarak aktifse hiçbir reklam istenmez/gösterilmez.
+      setAdsRemoved(saved.removeAds === true);
       setSoundEnabledState(saved.soundEnabled !== false);
       applySoundEnabled(saved.soundEnabled !== false);
       setLeague(saved.league);
@@ -343,13 +345,19 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // ---- 4) Ödüllü reklamları arka planda hazırla; uygulama öne gelince yeniden dene ----
+  // Reklamları Kaldır aktifken (satın alma veya geri yükleme) reklamlar hiç başlatılmaz.
   useEffect(() => {
+    if (!hydrated) return;
+    if (removeAds) {
+      setAdsRemoved(true);
+      return;
+    }
     initAds();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') preloadAllRewardedAds();
     });
     return () => sub.remove();
-  }, []);
+  }, [hydrated, removeAds]);
 
   // En iyi haftalık skor: lig kuponu arttıkça kişisel rekor güncellenir (asla düşmez).
   useEffect(() => {
@@ -571,7 +579,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setRemoveAds = useCallback((v: boolean) => {
-    setRemoveAdsState(v);
+    const next = v === true;
+    setRemoveAdsState(next);
+    // Anında etki: true → bekleyen reklamlar durdurulur/yok edilir; false → yeniden hazırlanır.
+    setAdsRemoved(next);
   }, []);
 
   const setSoundEnabled = useCallback((v: boolean) => {
@@ -705,6 +716,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setOwnedThemes(['night']);
     setObsidianUnlockedState(false);
     setRemoveAdsState(false);
+    setAdsRemoved(false);
     setSoundEnabledState(true);
     applySoundEnabled(true);
     setLeague(DEFAULT_LEAGUE);
