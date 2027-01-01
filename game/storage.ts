@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { localDateKey } from './date';
+import { normalizeDailyStreak } from './dailyStreak';
+import { normalizeRewardBoxState } from './rewardBox';
 
 /**
  * Tek kayıt dosyası: altın, bölüm, tema, can, lig, günlük seri, görevler, dil.
@@ -39,6 +41,16 @@ export interface SaveData {
   quests: { p1: number; p2: number; p3: number; c1: boolean; c2: boolean; c3: boolean };
   questsLast: string;
   league: { cups: number; tier: string; week: string };
+  /** Oyuncunun cihazda saklanan en iyi haftalık lig skoru ("1 Kişi Önümde" yedek çizgisi). */
+  leagueBestScore: number;
+  /** Günlük seri (Wordle): güncel seri, en iyi seri, son tamamlanan gün ve koruma kalkanı. */
+  dailyStreakCurrent: number;
+  dailyStreakBest: number;
+  dailyStreakLast: string;
+  dailyStreakShields: number;
+  /** Şeffaf ödül kutusu garanti sayacı (son nadir ödülden bu yana açılış) ve toplam açılış. */
+  rewardBoxPity: number;
+  rewardBoxOpens: number;
 }
 
 /** Eski sürümde ayrı ayrı tutulan anahtarlar (yalnızca göç için okunur). */
@@ -86,6 +98,13 @@ export function defaultSave(): SaveData {
     quests: { p1: 0, p2: 0, p3: 0, c1: false, c2: false, c3: false },
     questsLast: '',
     league: { cups: 0, tier: 'Bronz', week: 'Hafta 1' },
+    leagueBestScore: 0,
+    dailyStreakCurrent: 0,
+    dailyStreakBest: 0,
+    dailyStreakLast: '',
+    dailyStreakShields: 1,
+    rewardBoxPity: 0,
+    rewardBoxOpens: 0,
   };
 }
 
@@ -115,6 +134,16 @@ export function normalizeSave(raw: Partial<SaveData> | null | undefined): SaveDa
       ? localDateKey()
       : '';
   const themeId = typeof r.themeId === 'string' && r.themeId !== 'classic' ? r.themeId : d.themeId;
+  const dailyStreak = normalizeDailyStreak({
+    current: r.dailyStreakCurrent,
+    best: r.dailyStreakBest,
+    lastCompletedDate: r.dailyStreakLast,
+    shields: r.dailyStreakShields,
+  });
+  const rewardBox = normalizeRewardBoxState({
+    pity: r.rewardBoxPity,
+    totalOpens: r.rewardBoxOpens,
+  });
   return {
     lang: r.lang === 'en' ? 'en' : 'tr',
     level: num(r.level, d.level, 1),
@@ -155,6 +184,13 @@ export function normalizeSave(raw: Partial<SaveData> | null | undefined): SaveDa
       tier: typeof leagueRaw.tier === 'string' ? leagueRaw.tier : d.league.tier,
       week: typeof leagueRaw.week === 'string' ? leagueRaw.week : d.league.week ?? 'Hafta 1',
     },
+    leagueBestScore: Math.max(num(r.leagueBestScore, d.leagueBestScore), num(leagueRaw.cups, 0)),
+    dailyStreakCurrent: dailyStreak.current,
+    dailyStreakBest: dailyStreak.best,
+    dailyStreakLast: dailyStreak.lastCompletedDate,
+    dailyStreakShields: dailyStreak.shields,
+    rewardBoxPity: rewardBox.pity,
+    rewardBoxOpens: rewardBox.totalOpens,
   };
 }
 

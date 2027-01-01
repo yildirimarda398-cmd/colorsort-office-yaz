@@ -9,6 +9,21 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 
 export type SoundName = 'tap' | 'pour' | 'move' | 'win' | 'invalid' | 'undo' | 'lose';
 
+/** Kombo ile WAV pitch (playbackRate) artışının üst sınırı. */
+export const MAX_PLAYBACK_RATE = 1.35;
+const MIN_PLAYBACK_RATE = 0.5;
+
+export interface SoundPlayOptions {
+  /** 1.0 = normal; kombo pitch artışı en fazla MAX_PLAYBACK_RATE (1.35). */
+  rate?: number;
+}
+
+/** Pitch/playback hızını güvenli aralığa sıkıştırır (üst sınır 1.35x). */
+export function clampPlaybackRate(rate: number | undefined | null): number {
+  if (rate == null || !Number.isFinite(rate)) return 1;
+  return Math.min(MAX_PLAYBACK_RATE, Math.max(MIN_PLAYBACK_RATE, rate));
+}
+
 // Statik require: asset'ler bundle'a dahil edilir. Dosya silinirse Metro derleme
 // aşamasında hata verir; böylece eksik asset production'a sessizce sızmaz.
 // Dosyalar scripts/generate-sounds.js ile üretilir (16-bit mono WAV, 44.1 kHz,
@@ -117,6 +132,9 @@ function ensurePool(name: SoundName): SoundPool | null {
       const player = createAudioPlayer(SOUND_ASSETS[name]);
       player.volume = SOUND_VOLUME[name] ?? 1;
       player.loop = false;
+      // Pitch düzeltmesi kapalı: playbackRate artışı WAV pitch'ini de yükseltir.
+      // (Değer her çalmada da açıkça sabitlenir; bkz. playSound.)
+      player.shouldCorrectPitch = false;
       players.push(player);
     }
     const pool: SoundPool = { players, nextIndex: 0 };
@@ -138,9 +156,13 @@ export function isSoundEnabled(): boolean {
 
 /**
  * Kısa ses efektini çalar. Ateşle-unut güvenlidir: hata fırlatmaz, loglar.
+ * `options.rate` kombo pitch artışı içindir (<= 1.35). Mevcut havuz ve çalan
+ * diğer sesler durdurulmaz; yalnızca seçilen oynatıcının hızı ayarlanır.
  */
-export async function playSound(name: SoundName): Promise<void> {
+export async function playSound(name: SoundName, options?: SoundPlayOptions | number): Promise<void> {
   if (!enabled) return;
+  const rawRate = typeof options === 'number' ? options : options?.rate;
+  const rate = clampPlaybackRate(rawRate);
   try {
     if (!audioModeConfigured) {
       await initAudio();
@@ -149,6 +171,14 @@ export async function playSound(name: SoundName): Promise<void> {
     if (!pool || pool.players.length === 0) return;
     const player = pool.players[pool.nextIndex % pool.players.length];
     pool.nextIndex = (pool.nextIndex + 1) % pool.players.length;
+    try {
+      // WAV pitch artışı: shouldCorrectPitch: false + sınırlı playbackRate (<= 1.35).
+      // Hız her çalmada ayarlanır; sonraki normal sesler 1.0'a geri döner.
+      player.shouldCorrectPitch = false;
+      player.setPlaybackRate(rate);
+    } catch (err) {
+      recordError(`rate(${name})`, err);
+    }
     try {
       // Baştan başlat; ilk çalmada da güvenle 0'a sarar.
       await player.seekTo(0);

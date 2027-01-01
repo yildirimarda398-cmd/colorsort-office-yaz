@@ -1,5 +1,11 @@
-import type { PurchasesPackage } from 'react-native-purchases';
+import type { PRODUCT_CATEGORY, PurchasesPackage } from 'react-native-purchases';
 import { Platform, Linking } from 'react-native';
+
+// Tüm IAP ürünlerimiz (altın consumable'ları + Reklamları Kaldır non-consumable)
+// tek seferlik NON_SUBSCRIPTION ürünlerdir. SDK'da getProducts/purchaseProduct
+// varsayılanı SUBSCRIPTION olduğundan kategori açıkça verilmelidir.
+const NON_SUBSCRIPTION = 'NON_SUBSCRIPTION' as PRODUCT_CATEGORY;
+const INAPP = 'inapp';
 
 // RevenueCat panelinden alınan iOS Public API Key: EXPO_PUBLIC_REVENUECAT_IOS_KEY
 // (yerel .env veya EAS ortam değişkeni olarak verilir; build sırasında inline edilir).
@@ -103,28 +109,25 @@ export const getProductPrices = async (productIds: string[]): Promise<ProductPri
   const prices: ProductPriceMap = {};
   try {
     if (typeof Purchases.getProducts === 'function') {
-      const products = await Purchases.getProducts(productIds);
+      // Kategori açıkça NON_SUBSCRIPTION: varsayılan SUBSCRIPTION ile consumable /
+      // non-consumable ürünler bulunamaz ve fiyatlar boş döner.
+      const products = await Purchases.getProducts(productIds, NON_SUBSCRIPTION);
       for (const product of products || []) {
         const id = product?.identifier ?? product?.productIdentifier;
         const price = product?.priceString;
-        if (id && price) prices[id] = price;
+        // Yalnızca açıkça istediğimiz ürün ID'lerini kabul et (yanlış/başka
+        // offering ürününün fiyatı UI'a sızmasın).
+        if (id && price && productIds.includes(id)) prices[id] = price;
       }
     }
   } catch (e) {
     console.warn('Ürün fiyatları alınamadı:', e);
   }
-  if (Object.keys(prices).length === 0) {
-    try {
-      const offerings = await Purchases.getOfferings();
-      const packages = offerings?.current?.availablePackages || [];
-      for (const pkg of packages) {
-        const id = pkg?.product?.identifier;
-        const price = pkg?.product?.priceString;
-        if (id && price) prices[id] = price;
-      }
-    } catch {
-      // Fiyat göstermek opsiyoneldir; fallback etiketler kullanılır.
-    }
+  // Offerings fallback'i bilinçli olarak kaldırıldı: offering paketleri farklı
+  // ürün ID'si/mağaza fiyatı içerebilir ve UI'da yanlış (ör. USD) etiket gösterir.
+  // Fiyat gelmezse ShopSheet paketin kendi TR etiketine düşer.
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.log('[store] getProductPrices', JSON.stringify(prices));
   }
   return prices;
 };
@@ -142,9 +145,25 @@ export const purchaseProduct = async (
 ): Promise<PurchaseResult> => {
   if (isWeb) return 'unavailable';
   const Purchases = await ensureConfigured();
-  if (!Purchases?.purchaseProduct) return 'unavailable';
+  if (!Purchases) return 'unavailable';
   try {
-    const result = await Purchases.purchaseProduct(productId);
+    let result: any;
+    // Aynı StoreKit ürününü NON_SUBSCRIPTION kategorisinde alıp doğrudan satın al:
+    // kullanıcının ödeme sayfasında gördüğü ürün/fiyat ile UI'daki ürün birebir aynı olur.
+    const products =
+      typeof Purchases.getProducts === 'function'
+        ? await Purchases.getProducts([productId], NON_SUBSCRIPTION)
+        : [];
+    const product = (products || []).find(
+      (p: any) => (p?.identifier ?? p?.productIdentifier) === productId
+    );
+    if (product && typeof Purchases.purchaseStoreProduct === 'function') {
+      result = await Purchases.purchaseStoreProduct(product);
+    } else if (typeof Purchases.purchaseProduct === 'function') {
+      result = await Purchases.purchaseProduct(productId, null, INAPP);
+    } else {
+      return 'unavailable';
+    }
     const customerInfo = result?.customerInfo;
     if (verify && !verify(customerInfo)) {
       console.warn(`Satın alma doğrulanamadı (${productId}): hak henüz customerInfo'da yok (gecikme olabilir).`);

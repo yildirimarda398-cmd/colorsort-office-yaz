@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { CheckCircle2, Circle, Check } from 'lucide-react-native';
+import { CheckCircle2, Circle, Check, Flame, Shield, ShieldCheck } from 'lucide-react-native';
 import { useGame, QuestState } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
 import { QUEST_TARGETS } from '../../game/quests';
+import { describeDailyStreak } from '../../game/dailyStreak';
+import { localDateKey } from '../../game/date';
 
 const TARGETS = [QUEST_TARGETS.p1, QUEST_TARGETS.p2, QUEST_TARGETS.p3];
 const REWARDS = [15, 10, 12];
@@ -26,12 +28,88 @@ function questKey(idx: number): string {
 }
 
 export default function QuestsSheet() {
-  const { lang, themeId, quests, claimQuest } = useGame();
+  const { lang, themeId, quests, claimQuest, dailyStreak } = useGame();
   const theme = useMemo(() => getTheme(themeId), [themeId]);
   const keys = [0, 1, 2];
+  // Günlük seri (Wordle): güncel/en iyi seri, kalkan ve kırılma riski durumu.
+  const streakView = describeDailyStreak(dailyStreak, localDateKey());
+  const statusText =
+    streakView.status === 'completed'
+      ? t(lang, 'dailyStreakStatusDone')
+      : streakView.status === 'at_risk'
+      ? t(lang, 'dailyStreakStatusAtRisk')
+      : streakView.status === 'protected'
+      ? t(lang, 'dailyStreakStatusProtected')
+      : streakView.status === 'broken'
+      ? t(lang, 'dailyStreakStatusBroken')
+      : t(lang, 'dailyStreakStatusIdle');
+  const statusColor =
+    streakView.status === 'completed'
+      ? '#22C55E'
+      : streakView.status === 'at_risk'
+      ? '#FACC15'
+      : streakView.status === 'protected'
+      ? '#38BDF8'
+      : streakView.status === 'broken'
+      ? '#F87171'
+      : '#94A3B8';
+  const riskNote =
+    streakView.status === 'at_risk'
+      ? streakView.shields > 0
+        ? t(lang, 'dailyStreakShieldProtects')
+        : t(lang, 'dailyStreakWillBreak')
+      : streakView.status === 'broken'
+      ? t(lang, 'dailyStreakShieldHint')
+      : t(lang, 'dailyStreakShieldHint');
 
   return (
     <View>
+      {/* Günlük Seri kartı: seri, en iyi seri, koruma kalkanı ve kırılma riski açıkça gösterilir */}
+      <View
+        style={[
+          s.streakCard,
+          {
+            backgroundColor: theme.panel,
+            borderColor:
+              streakView.status === 'broken'
+                ? '#F87171'
+                : streakView.status === 'at_risk'
+                ? '#FACC15'
+                : theme.border,
+          },
+        ]}
+      >
+        <View style={s.streakHeader}>
+          <Flame size={16} color="#FACC15" />
+          <Text style={s.streakTitle}>{t(lang, 'dailyStreakTitle')}</Text>
+          <View style={s.streakShieldPill}>
+            {streakView.shields > 0 ? (
+              <ShieldCheck size={12} color="#38BDF8" />
+            ) : (
+              <Shield size={12} color="#64748B" />
+            )}
+            <Text style={[s.streakShieldText, streakView.shields === 0 && { color: '#64748B' }]}>
+              {t(lang, 'dailyStreakShieldLabel')}: {streakView.shields}
+            </Text>
+          </View>
+        </View>
+        <View style={s.streakStats}>
+          <View style={s.streakStat}>
+            <Text style={s.streakStatValue}>{streakView.current}</Text>
+            <Text style={s.streakStatLabel}>{t(lang, 'dailyStreakCurrentLabel')}</Text>
+          </View>
+          <View style={s.streakStat}>
+            <Text style={[s.streakStatValue, { color: '#38BDF8' }]}>{streakView.best}</Text>
+            <Text style={s.streakStatLabel}>{t(lang, 'dailyStreakBestLabel')}</Text>
+          </View>
+          <View style={s.streakStat}>
+            <Text style={[s.streakStatValue, { color: '#FACC15' }]}>{streakView.shields}</Text>
+            <Text style={s.streakStatLabel}>{t(lang, 'dailyStreakShieldLabel')}</Text>
+          </View>
+        </View>
+        <Text style={[s.streakStatus, { color: statusColor }]}>{statusText}</Text>
+        <Text style={s.streakNote}>{riskNote}</Text>
+      </View>
       <Text style={s.sub}>{t(lang, 'dailyQuestsSub')}</Text>
       {keys.map((idx) => {
         const progress = Math.min(questProgress(quests, idx), TARGETS[idx]);
@@ -101,6 +179,37 @@ export default function QuestsSheet() {
 
 const s = StyleSheet.create({
   sub: { color: '#94A3B8', fontSize: 13, lineHeight: 19, marginBottom: 14 },
+  streakCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+    gap: 8,
+  },
+  streakHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  streakTitle: { color: '#F8FAFC', fontSize: 14, fontWeight: '800', flex: 1 },
+  streakShieldPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(56,189,248,0.12)',
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  streakShieldText: { color: '#38BDF8', fontSize: 10, fontWeight: '800' },
+  streakStats: { flexDirection: 'row', gap: 8 },
+  streakStat: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: 'rgba(148,163,184,0.08)',
+  },
+  streakStatValue: { color: '#F8FAFC', fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  streakStatLabel: { color: '#94A3B8', fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  streakStatus: { fontSize: 12, fontWeight: '800' },
+  streakNote: { color: '#94A3B8', fontSize: 11, fontWeight: '600', lineHeight: 15 },
   card: {
     borderRadius: 14,
     padding: 14,

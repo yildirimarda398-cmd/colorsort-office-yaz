@@ -10,10 +10,12 @@ import {
   Platform,
   ActivityIndicator,
   AppState,
+  ScrollView,
 } from 'react-native';
-import { Undo2, Shuffle, Plus, Heart, Coins, Zap, Trophy, RotateCcw, Map as MapIcon } from 'lucide-react-native';
+import { Undo2, Shuffle, Plus, Heart, Coins, Zap, Trophy, RotateCcw, Map as MapIcon, Timer } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Tube from './Tube';
+import ThemeAtmosphere from './ThemeAtmosphere';
 import BottomSheet from './BottomSheet';
 import AdOverlay from './AdOverlay';
 import RewardsSheet from './sheets/RewardsSheet';
@@ -22,8 +24,9 @@ import LeagueSheet from './sheets/LeagueSheet';
 import ShopSheet from './sheets/ShopSheet';
 import LevelMap from './LevelMap';
 import WinCelebration from './WinCelebration';
-import { useGame } from '../game/GameContext';
+import { useGame, MAX_LIVES } from '../game/GameContext';
 import { t } from '../game/i18n';
+import { formatCountdown } from '../game/countdown';
 import { getTheme } from '../game/themes';
 import {
   generateLevel,
@@ -32,11 +35,28 @@ import {
   pour,
   isComplete,
   shuffleTubes,
+  topRun,
 } from '../game/levelGenerator';
+import {
+  INITIAL_ATTEMPT,
+  analyzeBoard,
+  applyValidMove,
+  applyWrongMove,
+  comboAfterUndo,
+  comboPitchRate,
+  emptyCombo,
+  expireRecovery,
+  hitStopMsForCombo,
+  multiplierLabel,
+  nextAttempt,
+  recoverStreak,
+  recoveryRemainingMs,
+  type ComboState,
+} from '../game/coreFlow';
 import { dailyPuzzleFor, localDateKey } from '../game/dailyPuzzle';
 import { buildShareText } from '../game/share';
 import { shareText } from '../game/shareService';
-import { syncDailyReminder, requestNotificationPermission } from '../game/notifications';
+import { syncDailyReminder, syncOneShotNotifications, requestNotificationPermission } from '../game/notifications';
 import { trackEvent } from '../game/analytics';
 import {
   showRewardedAd,
@@ -49,6 +69,9 @@ import {
 import { playSound } from '../game/soundService';
 
 type SheetId = 'rewards' | 'quests' | 'league' | 'shop' | 'levels' | null;
+
+// Geri Al geçmişi: tahta + taşan tüp sayısı + hamle öncesi kombo anlık görüntüsü.
+type HistoryEntry = { tubes: number[][]; extra: number; combo: ComboState };
 
 let Haptics: any = null;
 try {
@@ -111,7 +134,17 @@ export default function GameScreen() {
   const [tubes, setTubes] = useState<number[][]>(() => generateLevel(1));
   const [selected, setSelected] = useState<number | null>(null);
   const [extraTubes, setExtraTubes] = useState(0);
-  const [history, setHistory] = useState<{ tubes: number[][]; extra: number }[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  // Anında Tekrar: aynı tahtanın başlangıç anlık görüntüsü ve deneme sayacı.
+  const initialBoardRef = useRef<{ tubes: number[][]; extra: number } | null>(null);
+  const [attemptCount, setAttemptCount] = useState<number>(INITIAL_ATTEMPT);
+  const attemptRef = useRef<number>(INITIAL_ATTEMPT);
+  // Kombo & Seri Çarpanı durumu (ref senkron karar, state görünüm için).
+  const [combo, setCombo] = useState<ComboState>(() => emptyCombo());
+  const comboRef = useRef<ComboState>(combo);
+  const [recoveryLeftMs, setRecoveryLeftMs] = useState(0);
+  // Hit-stop: hamle sonrası çok kısa girdi dondurma (çarpanla ölçekli, <= 1.35x).
+  const hitStopUntilRef = useRef(0);
   const [usedUndo, setUsedUndo] = useState(false);
   const [sheet, setSheet] = useState<SheetId>(null);
   const [adRemaining, setAdRemaining] = useState<number | null>(null);
@@ -164,29 +197,39 @@ export default function GameScreen() {
     adSessionRef.current += 1;
     setStuckOpen(false);
     setSelected(null);
+    let nextTubes: number[][];
+    let nextExtra = 0;
     if (dailyMode) {
       // Deterministik: aynı yerel tarih anahtarı herkeste aynı tahtayı üretir.
-      setTubes(dailyPuzzleFor(dailyDateKey || localDateKey()));
-      setExtraTubes(0);
+      nextTubes = dailyPuzzleFor(dailyDateKey || localDateKey());
     } else if (hardMode) {
       const next = generateLevel(Math.max(12, level + 10));
-      setTubes([...next, []]);
-      setExtraTubes(1);
+      nextTubes = [...next, []];
+      nextExtra = 1;
     } else {
-      setTubes(generateLevel(level));
-      setExtraTubes(0);
+      nextTubes = generateLevel(level);
     }
+    // Anında Tekrar için aynı tahtanın başlangıç anlık görüntüsü saklanır.
+    initialBoardRef.current = { tubes: nextTubes.map((tt) => [...tt]), extra: nextExtra };
+    setTubes(nextTubes);
+    setExtraTubes(nextExtra);
     setSelected(null);
     setHistory([]);
     setUsedUndo(false);
     setWinOpen(false);
     setDoubled(false);
     lastMoveRef.current = null;
-    // Yeni tahta: hamle sayacı ve süre sıfırlanır.
+    // Yeni tahta: hamle sayacı, süre, deneme sayısı ve kombo sıfırlanır.
     movesRef.current = 0;
     setMoves(0);
     setSolveMs(0);
     levelStartRef.current = Date.now();
+    attemptRef.current = INITIAL_ATTEMPT;
+    setAttemptCount(INITIAL_ATTEMPT);
+    comboRef.current = emptyCombo();
+    setCombo(comboRef.current);
+    setRecoveryLeftMs(0);
+    hitStopUntilRef.current = 0;
     if (markLost) {
       deductLifeForLossOnce();
       setLevelOutcome('lost');
@@ -201,10 +244,107 @@ export default function GameScreen() {
     resetCurrentLevel();
   }, [resetCurrentLevel]);
 
+  /** Kombo durumunu ref + state birlikte günceller (ref senkron karar verir). */
+  const commitCombo = useCallback((next: ComboState) => {
+    comboRef.current = next;
+    setCombo(next);
+  }, []);
+
+  // Anında Tekrar (Geometry Dash): bölüm sonu veya sıkışma anında menüye/onaya
+  // girmeden AYNI başlangıç tahtasını yeniden kurar, attemptCount'u artırır.
+  // Ses akışı kesilmez: initAudio/stop/pause yok; mevcut efekt havuzu korunur.
+  const instantRetry = useCallback(() => {
+    const start = initialBoardRef.current;
+    // Bekleyen reklam/geri alma oturumu iptal edilir (geç gelen ödül yeni denemeye uygulanmaz).
+    adSessionRef.current += 1;
+    setStuckOpen(false);
+    setWinOpen(false);
+    setSelected(null);
+    if (start) {
+      setTubes(start.tubes.map((tt) => [...tt]));
+      setExtraTubes(start.extra);
+    }
+    setHistory([]);
+    setUsedUndo(false);
+    setDoubled(false);
+    lastMoveRef.current = null;
+    movesRef.current = 0;
+    setMoves(0);
+    setSolveMs(0);
+    levelStartRef.current = Date.now();
+    livesDeductedForLossRef.current = false;
+    setLevelOutcome('playing');
+    comboRef.current = emptyCombo();
+    setCombo(comboRef.current);
+    setRecoveryLeftMs(0);
+    hitStopUntilRef.current = 0;
+    attemptRef.current = nextAttempt(attemptRef.current);
+    setAttemptCount(attemptRef.current);
+    triggerHaptic('light');
+    // Kısa dokunma sesi: başka seslerin (ör. win/lose) üzerine kesme yapmaz.
+    playSound('tap');
+  }, []);
+
+  useEffect(() => {
+    resetCurrentLevel();
+  }, [resetCurrentLevel]);
+
   const showToast = useCallback((msg: string, durationMs = 1600) => {
     setToast(msg);
     setTimeout(() => setToast(''), durationMs);
   }, []);
+
+  // Kurtarma penceresi zamanlayıcısı: süre dolunca seri sıfırlanır; neyin
+  // sıfırlandığı (çarpan → x1, kombo puanı) toast ile bildirilir.
+  useEffect(() => {
+    if (!combo.recovery) {
+      setRecoveryLeftMs(0);
+      return;
+    }
+    const tick = () => {
+      const now = Date.now();
+      const cur = comboRef.current;
+      if (!cur.recovery) {
+        setRecoveryLeftMs(0);
+        return;
+      }
+      const left = recoveryRemainingMs(cur, now);
+      if (left <= 0) {
+        const expired = expireRecovery(cur, now);
+        if (expired !== cur) {
+          commitCombo(expired);
+          if (expired.lastBreak) {
+            showToast(
+              `${t(lang, 'streakBroken')}: ${multiplierLabel(expired.lastBreak.multiplier)} → x1 · ${expired.lastBreak.lostScore} ${t(lang, 'comboScore')}`,
+              2000
+            );
+          }
+        }
+        setRecoveryLeftMs(0);
+      } else {
+        setRecoveryLeftMs(left);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 100);
+    return () => clearInterval(id);
+  }, [combo.recovery, commitCombo, lang, showToast]);
+
+  // Yanlış dokunuşta açılan pencerede "Seriyi Kurtar": tahta değişmediği için doğrudan korunur.
+  const onRescueStreak = useCallback(() => {
+    const res = recoverStreak(comboRef.current, Date.now());
+    commitCombo(res.state);
+    setRecoveryLeftMs(0);
+    if (res.recovered) {
+      triggerHaptic('success');
+      showToast(t(lang, 'streakKept'), 1200);
+    } else if (res.state.lastBreak) {
+      showToast(
+        `${t(lang, 'streakBroken')}: ${multiplierLabel(res.state.lastBreak.multiplier)} → x1`,
+        1800
+      );
+    }
+  }, [commitCombo, lang, showToast]);
 
   const startAd = useCallback(
     async (onReward: () => void, placement: 'double_gold' | 'continue_tube' = 'double_gold') => {
@@ -251,8 +391,19 @@ export default function GameScreen() {
     ]).start();
   };
 
+  // Hit-stop: kısa süreli tahta vurgusu; süre çarpanla en fazla 1.35x'e büyür.
+  const hitStopPulse = (stopMs: number) => {
+    const half = Math.max(1, Math.round(stopMs / 2));
+    Animated.sequence([
+      Animated.timing(boardScale, { toValue: 1.014, duration: half, useNativeDriver: true }),
+      Animated.timing(boardScale, { toValue: 1, duration: half, useNativeDriver: true }),
+    ]).start();
+  };
+
   const onTubePress = (idx: number) => {
     if (winOpen || stuckOpen || adRemaining != null) return;
+    // Hit-stop penceresi: son çarpanlı hamlenin hemen ardından çok kısa girdi dondurma.
+    if (Date.now() < hitStopUntilRef.current) return;
     if (!tubes[idx]) return;
     if (isComplete(tubes[idx])) return;
 
@@ -273,24 +424,38 @@ export default function GameScreen() {
     if (canPour(tubes[selected], tubes[idx])) {
       const before = [...tubes.map((tt) => [...tt])];
       const beforeExtra = extraTubes;
+      const beforeCombo = comboRef.current;
+      // Hamlede üst üste taşınacak aynı renk birim sayısı (tek hamle kombo gücü).
+      const unitsMoved = topRun(tubes[selected]);
       const next = tubes.map((tt) => [...tt]);
       const res = pour(next[selected], next[idx]);
       next[selected] = res.from;
       next[idx] = res.to;
+      const completed = isComplete(next[idx]);
 
-      setHistory((h) => [...h, { tubes: before, extra: beforeExtra }]);
+      setHistory((h) => [...h, { tubes: before, extra: beforeExtra, combo: beforeCombo }]);
       setTubes(next);
       setPourKey((k) => k + 1);
       lastMoveRef.current = { from: selected, to: idx };
       movesRef.current += 1;
       setMoves(movesRef.current);
       setSelected(null);
-      // Geçerli hamle: tek ses — kısa, yumuşak sıvı dökme efekti.
-      playSound('pour');
 
-      if (isComplete(next[idx])) {
+      // Kombo & Seri Çarpanı: taşınan birim + tamamlanan tüp bonusu + ardışık zincir.
+      const step = applyValidMove(beforeCombo, { unitsMoved, completedTube: completed });
+      commitCombo(step.state);
+      const pitch = comboPitchRate(step.state.multiplier);
+      const hitStopMs =
+        completed || step.state.multiplier >= 2 ? hitStopMsForCombo(step.state.multiplier) : 0;
+      if (hitStopMs > 0) {
+        hitStopUntilRef.current = Date.now() + hitStopMs;
+      }
+      // Geçerli hamle: tek ses — kombo çarpanıyla sınırlı pitch artışı (<= 1.35x).
+      playSound('pour', { rate: pitch });
+
+      if (completed) {
         triggerHaptic('success');
-        pulseBoard();
+        hitStopPulse(hitStopMs > 0 ? hitStopMs : hitStopMsForCombo(1));
       } else {
         triggerHaptic('medium');
       }
@@ -308,6 +473,19 @@ export default function GameScreen() {
         playSound('lose');
         deductLifeForLossOnce();
         setLevelOutcome('lost');
+        // Sıkışma anı: x3+ seri hemen sıfırlanmaz; kurtarma / geri al penceresi açılır.
+        const wrong = applyWrongMove(comboRef.current, {
+          reason: 'stuck',
+          undoAvailable: true,
+          now: Date.now(),
+        });
+        commitCombo(wrong.state);
+        if (wrong.outcome === 'reset' && wrong.breakInfo) {
+          showToast(
+            `${t(lang, 'streakBroken')}: ${multiplierLabel(wrong.breakInfo.multiplier)} → x1 · ${wrong.breakInfo.lostScore} ${t(lang, 'comboScore')}`,
+            2000
+          );
+        }
         setTimeout(() => setStuckOpen(true), 320);
       }
     } else if (tubes[idx].length > 0) {
@@ -319,6 +497,19 @@ export default function GameScreen() {
       setSelected(null);
       triggerHaptic('error');
       playSound('invalid');
+      // x3+ seride tek yanlış dokunuş seriyi sıfırlamaz: kurtarma penceresi açılır.
+      const wrong = applyWrongMove(comboRef.current, {
+        reason: 'invalid_move',
+        undoAvailable: false,
+        now: Date.now(),
+      });
+      commitCombo(wrong.state);
+      if (wrong.outcome === 'reset' && wrong.breakInfo) {
+        showToast(
+          `${t(lang, 'streakBroken')}: ${multiplierLabel(wrong.breakInfo.multiplier)} → x1 · ${wrong.breakInfo.lostScore} ${t(lang, 'comboScore')}`,
+          1800
+        );
+      }
     }
   };
 
@@ -398,6 +589,12 @@ export default function GameScreen() {
   const undo = () => {
     if (history.length === 0) return;
     const last = history[history.length - 1];
+    // Kombo geri alma: açık kurtarma penceresi varsa seri korunur; pencere
+    // kapandıysa/seri zaten kırıldıysa sıfırlama kesin kalır.
+    const comboRes = comboAfterUndo(comboRef.current, last.combo ?? null, Date.now());
+    commitCombo(comboRes.state);
+    setRecoveryLeftMs(0);
+    hitStopUntilRef.current = 0;
     setTubes(last.tubes);
     setExtraTubes(last.extra);
     setHistory((h) => h.slice(0, -1));
@@ -412,6 +609,16 @@ export default function GameScreen() {
     g.markUndoUsed('undo');
     triggerHaptic('light');
     playSound('undo');
+    if (comboRes.kept) {
+      if (comboRes.state.multiplier >= 3) {
+        showToast(`${t(lang, 'streakKept')}: ${multiplierLabel(comboRes.state.multiplier)}`, 1200);
+      }
+    } else if (comboRes.state.lastBreak) {
+      showToast(
+        `${t(lang, 'streakBroken')}: ${multiplierLabel(comboRes.state.lastBreak.multiplier)} → x1`,
+        1800
+      );
+    }
   };
 
   const doShuffle = () => {
@@ -502,7 +709,9 @@ export default function GameScreen() {
     if (hardMode || dailyMode) return;
     setHardMode(true);
     const next = generateLevel(Math.max(12, level + 10));
-    setTubes([...next, []]);
+    const hardTubes = [...next, []];
+    initialBoardRef.current = { tubes: hardTubes.map((tt) => [...tt]), extra: 1 };
+    setTubes(hardTubes);
     setExtraTubes(1);
     setSelected(null);
     setHistory([]);
@@ -513,6 +722,12 @@ export default function GameScreen() {
     setMoves(0);
     setSolveMs(0);
     levelStartRef.current = Date.now();
+    attemptRef.current = INITIAL_ATTEMPT;
+    setAttemptCount(INITIAL_ATTEMPT);
+    comboRef.current = emptyCombo();
+    setCombo(comboRef.current);
+    setRecoveryLeftMs(0);
+    hitStopUntilRef.current = 0;
     triggerHaptic('medium');
     playSound('tap');
     pulseBoard();
@@ -694,15 +909,20 @@ export default function GameScreen() {
   };
 
   const safeNextMs = Number.isFinite(nextLifeMs) ? Math.max(0, nextLifeMs) : 0;
-  const mins = Math.floor(safeNextMs / 60000);
-  const secs = Math.floor((safeNextMs % 60000) / 1000);
+  const lifeCountdown = formatCountdown(safeNextMs);
+  // Tek seferlik bildirim senkronu en güncel sayaç değerini ref'ten okur
+  // (effect her saniye yeniden kurulmasın diye nextLifeMs bağımlılıkta tutulmaz).
+  const nextLifeMsRef = useRef(nextLifeMs);
+  nextLifeMsRef.current = nextLifeMs;
 
   useEffect(() => {
     if (lives === 0) setLivesOpen(true);
   }, [lives]);
 
-  // Günlük hatırlatma: açık/kapalı, günlük çözüm durumu veya dil değişince plan yeniden kurulur.
-  // Uygulama öne geldiğinde de senkronize edilir (gün dönümü ve izin değişiklikleri için).
+  // Günlük hatırlatma + gerçek zamanlı tek seferlik bildirimler (can hazır / seri riski):
+  // açık/kapalı ayara, günlük çözüm durumuna, can durumuna ve dile göre senkronize edilir.
+  // Uygulama öne geldiğinde ve 30 sn'de bir yeniden kontrol edilir; imza değişmezse
+  // bildirimler yeniden zamanlanmaz (spam yok).
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const sync = () => {
@@ -711,16 +931,36 @@ export default function GameScreen() {
         dailySolvedDate: g.dailySolvedDate,
         lang,
       });
+      void syncOneShotNotifications({
+        enabled: g.notificationsEnabled,
+        lang,
+        lives,
+        maxLives: MAX_LIVES,
+        nextLifeMs: nextLifeMsRef.current,
+        streak: g.dailyStreak,
+      });
     };
     sync();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') sync();
     });
-    return () => sub.remove();
-  }, [g.notificationsEnabled, g.dailySolvedDate, lang]);
+    const id = setInterval(sync, 30000);
+    return () => {
+      sub.remove();
+      clearInterval(id);
+    };
+  }, [g.notificationsEnabled, g.dailySolvedDate, g.dailyStreak, lives, lang]);
+
+  // Ramak Kala analizi: kaybetme/tıkama ekranında kalan hedefi göstermek için.
+  const progress = useMemo(() => analyzeBoard(tubes), [tubes]);
+  const recovery = combo.recovery;
+  const recoverySecs = Math.max(0, Math.ceil(recoveryLeftMs / 1000));
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
+      {/* Canlı tema atmosferi: tüm ekranın arkasında, modal/sheet açıkken de akar.
+          pointerEvents="none" sayesinde tüp dokunuşlarını asla engellemez. */}
+      <ThemeAtmosphere themeId={theme.id} />
       {/* Üst Bar */}
       <View style={styles.topBar}>
         <View style={styles.topLeft}>
@@ -733,10 +973,21 @@ export default function GameScreen() {
               {dailyDateKey || localDateKey()}
             </Text>
           )}
+          {attemptCount > 1 && (
+            <Text style={[styles.hardBadge, styles.attemptBadge]} numberOfLines={1}>
+              {t(lang, 'attempt')} {attemptCount}
+            </Text>
+          )}
         </View>
         <Pressable
           style={[styles.livesWrap, { backgroundColor: theme.panel, borderColor: theme.border }]}
           onPress={() => setLivesOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            lives < MAX_LIVES
+              ? `${t(lang, 'lives')} ${lives}/${MAX_LIVES} · ${t(lang, 'nextLifeTimerLabel')} ${lifeCountdown}`
+              : t(lang, 'lives')
+          }
         >
           {Array.from({ length: 5 }).map((_, i) => (
             <Heart
@@ -746,6 +997,20 @@ export default function GameScreen() {
               fill={i < lives ? '#FACC15' : 'transparent'}
             />
           ))}
+          {/* Kalan can yenilenme süresi üst barda açıkça görünür (geri sayım). */}
+          {lives < MAX_LIVES && (
+            <View style={styles.lifeTimer}>
+              <Timer size={11} color={lives === 0 ? '#F87171' : '#FACC15'} />
+              <Text
+                style={[
+                  styles.lifeTimerText,
+                  lives === 0 && { color: '#F87171' },
+                ]}
+              >
+                {lifeCountdown}
+              </Text>
+            </View>
+          )}
         </Pressable>
         <View style={styles.topRight}>
           <View style={[styles.coinWrap, { backgroundColor: theme.panel, borderColor: theme.border }]}>
@@ -775,6 +1040,39 @@ export default function GameScreen() {
             <Text style={[styles.langText, lang === 'en' && styles.langActive]}>EN</Text>
           </Pressable>
         </View>
+      </View>
+
+      {/* Kombo HUD + kurtarma penceresi (tahta düzenini kaydırmaz, üstte yüzer) */}
+      <View pointerEvents="box-none" style={styles.hudOverlay}>
+        {combo.multiplier >= 2 && (
+          <View
+            pointerEvents="none"
+            style={[styles.comboBadge, { backgroundColor: theme.panel, borderColor: '#FACC15' }]}
+          >
+            <Text style={styles.comboBadgeText}>{multiplierLabel(combo.multiplier)}</Text>
+            <Text style={styles.comboBadgeSub}>
+              {t(lang, 'comboStreak')} {combo.streak} · {t(lang, 'comboScore')} {combo.comboScore}
+            </Text>
+          </View>
+        )}
+        {recovery && recovery.reason === 'invalid_move' && !stuckOpen && (
+          <View style={[styles.recoveryBanner, { backgroundColor: theme.panel, borderColor: '#FACC15' }]}>
+            <View style={styles.recoveryBannerText}>
+              <Text style={styles.recoveryTitle}>
+                {t(lang, 'streakRecovery')} · {multiplierLabel(recovery.protectedMultiplier)} ·{' '}
+                {recoverySecs}s
+              </Text>
+              <Text style={styles.recoverySub}>{t(lang, 'streakRecoveryInvalidHint')}</Text>
+            </View>
+            <Pressable
+              onPress={onRescueStreak}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.rescueBtn, pressed && { opacity: 0.8 }]}
+            >
+              <Text style={styles.rescueBtnText}>{t(lang, 'rescueStreak')}</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
 
       {/* Oyun Tahtası */}
@@ -883,63 +1181,162 @@ export default function GameScreen() {
         <ShopSheet />
       </BottomSheet>
 
-      {/* Kaybettin / Hamle Kalmadı Modalı */}
-      <Modal visible={stuckOpen} transparent animationType="fade" onRequestClose={onCloseStuck}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
-            <Text style={styles.modalTitle}>
-              {lang === 'tr'
-                ? hasLostCurrentLevel
-                  ? 'Kaybettin!'
-                  : 'Hamle Kalmadı!'
-                : hasLostCurrentLevel
-                ? 'You Lost!'
-                : 'No Moves Left!'}
-            </Text>
-            <Text style={styles.modalSub}>{continueSubtitle}</Text>
-            {/* Birincil: reklam hazırsa "Reklam İzle (+1 Tüp)", yükleniyorsa spinner'lı
-                disabled "Reklam Yükleniyor...", yüklenemediyse etkin "Reklamı Yeniden Dene".
-                Reklamlar kapalıysa buton gösterilmez; ikincil butonlar her zaman açıktır. */}
-            {continueMode !== 'unavailable' && (
-              <Pressable
-                style={[
-                  styles.goldBtn,
-                  styles.goldBtnRow,
-                  continueDisabled && { opacity: 0.6 },
-                ]}
-                onPress={onContinuePress}
-                disabled={continueDisabled}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: continueDisabled, busy: continueBusy }}
-              >
-                {continueMode === 'loading' && !continueBusy && (
-                  <ActivityIndicator size="small" color="#0B1020" />
-                )}
-                <Text style={styles.goldBtnText}>{continueLabel}</Text>
-              </Pressable>
-            )}
-            {/* İkincil butonlar her zaman kullanılabilir (reklam beklerken kilitlenmez). */}
-            {history.length > 0 && (
-              <Pressable style={[styles.ghostBtn, { borderColor: '#FACC15' }]} onPress={undo}>
-                <Text style={[styles.ghostBtnText, { color: '#FACC15' }]}>
-                  {t(lang, 'undo')}
+      {/* Ramak Kala / Kaybettin katmanı: tahta arka planda görünür kalır (alt sayfa düzeni).
+          Kalan hedef, seri sıfırlama bilgisi, Anında Tekrar (aynı tahta) ve Geri Al/kurtarma burada. */}
+      <Modal visible={stuckOpen} transparent animationType="fade" onRequestClose={onCloseStuck} statusBarTranslucent>
+        <View style={styles.loseBackdrop}>
+          <View style={[styles.loseSheet, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+            <ScrollView
+              style={styles.loseScroll}
+              contentContainerStyle={styles.loseContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.loseHeaderRow}>
+                <Text style={styles.modalTitle}>
+                  {lang === 'tr'
+                    ? hasLostCurrentLevel
+                      ? 'Kaybettin!'
+                      : 'Hamle Kalmadı!'
+                    : hasLostCurrentLevel
+                    ? 'You Lost!'
+                    : 'No Moves Left!'}
                 </Text>
+                {progress.nearMiss && (
+                  <View style={styles.nearMissPill}>
+                    <Text style={styles.nearMissPillText}>{t(lang, 'nearMiss')}</Text>
+                  </View>
+                )}
+                <Text style={styles.attemptText}>
+                  {t(lang, 'attempt')} #{attemptCount}
+                </Text>
+              </View>
+
+              {/* Ramak Kala: kalan eksik hedef / tüp net biçimde gösterilir */}
+              <View
+                style={[
+                  styles.infoBox,
+                  { borderColor: progress.nearMiss ? '#FACC15' : theme.border },
+                ]}
+              >
+                <Text style={styles.infoTitle}>
+                  {t(lang, 'remainingGoal')}: {progress.remainingTubes}{' '}
+                  {t(lang, progress.remainingTubes === 1 ? 'tubeOne' : 'tubeMany')} ·{' '}
+                  {progress.remainingUnits}{' '}
+                  {t(lang, progress.remainingUnits === 1 ? 'unitOne' : 'unitMany')}
+                </Text>
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      { width: `${Math.max(0, Math.min(100, progress.progressPct))}%` },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.infoSub}>
+                  {t(lang, 'completedTubesLabel')}: {progress.completedTubes}/{progress.totalTubes}{' '}
+                  · %{progress.progressPct}
+                  {progress.nearMiss ? ` · ${t(lang, 'remainingGoalHint')}` : ''}
+                </Text>
+              </View>
+
+              {/* Kombo & Seri: seri kırılınca neyin sıfırlanacağı (ya da korunduğu) açıkça yazılır */}
+              <View style={[styles.infoBox, { borderColor: recovery ? '#FACC15' : theme.border }]}>
+                {recovery ? (
+                  <>
+                    <Text style={styles.comboWarnText}>
+                      {t(lang, 'streakRecovery')}: {multiplierLabel(recovery.protectedMultiplier)} ·{' '}
+                      {recoverySecs}s
+                    </Text>
+                    <Text style={styles.infoSub}>
+                      {recovery.undoAvailable
+                        ? t(lang, 'streakProtectedHint')
+                        : t(lang, 'streakRecoveryInvalidHint')}
+                    </Text>
+                    <Text style={styles.infoSub}>
+                      {t(lang, 'streakWillReset')}: {multiplierLabel(recovery.protectedMultiplier)} → x1 ·{' '}
+                      {combo.comboScore} {t(lang, 'comboScore')}
+                    </Text>
+                  </>
+                ) : combo.lastBreak ? (
+                  <>
+                    <Text style={styles.comboWarnText}>
+                      {t(lang, 'streakBroken')}: {multiplierLabel(combo.lastBreak.multiplier)} → x1
+                    </Text>
+                    <Text style={styles.infoSub}>
+                      {t(lang, 'streakResetDetail')}: {combo.lastBreak.streak} {t(lang, 'comboStreak')} ·{' '}
+                      {multiplierLabel(combo.lastBreak.multiplier)} → x1 · {combo.lastBreak.lostScore}{' '}
+                      {t(lang, 'comboScore')}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={styles.infoSub}>
+                    {t(lang, 'comboStreak')}: {multiplierLabel(combo.multiplier)} ·{' '}
+                    {t(lang, 'comboScore')}: {combo.comboScore}
+                  </Text>
+                )}
+              </View>
+
+              <Text style={styles.modalSub}>{continueSubtitle}</Text>
+
+              {/* Anında Tekrar: aynı tahta, onay ekranı yok, deneme sayacı artar */}
+              <Pressable
+                style={[styles.goldBtn, styles.goldBtnRow]}
+                onPress={instantRetry}
+                accessibilityRole="button"
+                accessibilityLabel={t(lang, 'instantRetry')}
+              >
+                <RotateCcw size={16} color="#0B1020" />
+                <Text style={styles.goldBtnText}>{t(lang, 'instantRetry')}</Text>
               </Pressable>
-            )}
-            <Pressable
-              style={[styles.ghostBtn, { borderColor: theme.border }]}
-              onPress={onRestartStuck}
-              accessibilityRole="button"
-            >
-              <Text style={styles.ghostBtnText}>{t(lang, 'restartLevelFree')}</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.ghostBtn, { borderColor: theme.border }]}
-              onPress={onCloseStuck}
-              accessibilityRole="button"
-            >
-              <Text style={styles.ghostBtnText}>{t(lang, 'close')}</Text>
-            </Pressable>
+              <Text style={styles.instantRetrySub}>{t(lang, 'instantRetrySub')}</Text>
+
+              {/* Reklamla devam (mevcut akış korunur): reklam hazırsa "Reklam İzle (+1 Tüp)",
+                  yükleniyorsa spinner'lı disabled, yüklenemediyse etkin "Reklamı Yeniden Dene".
+                  Reklamlar kapalıysa buton gösterilmez; ikincil butonlar her zaman açıktır. */}
+              {continueMode !== 'unavailable' && (
+                <Pressable
+                  style={[
+                    styles.ghostBtn,
+                    styles.goldBtnRow,
+                    { borderColor: '#FACC15' },
+                    continueDisabled && { opacity: 0.6 },
+                  ]}
+                  onPress={onContinuePress}
+                  disabled={continueDisabled}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: continueDisabled, busy: continueBusy }}
+                >
+                  {continueMode === 'loading' && !continueBusy && (
+                    <ActivityIndicator size="small" color="#FACC15" />
+                  )}
+                  <Text style={[styles.ghostBtnText, { color: '#FACC15' }]}>{continueLabel}</Text>
+                </Pressable>
+              )}
+              {/* Geri Al / kısa kurtarma: kurtarma penceresi açıksa seriyi de kurtarır. */}
+              {history.length > 0 && (
+                <Pressable style={[styles.ghostBtn, { borderColor: '#FACC15' }]} onPress={undo}>
+                  <Text style={[styles.ghostBtnText, { color: '#FACC15' }]}>
+                    {recovery && recovery.undoAvailable
+                      ? t(lang, 'undoAndSaveStreak')
+                      : t(lang, 'undo')}
+                  </Text>
+                </Pressable>
+              )}
+              <Pressable
+                style={[styles.ghostBtn, { borderColor: theme.border }]}
+                onPress={onRestartStuck}
+                accessibilityRole="button"
+              >
+                <Text style={styles.ghostBtnText}>{t(lang, 'restartLevelFree')}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.ghostBtn, { borderColor: theme.border }]}
+                onPress={onCloseStuck}
+                accessibilityRole="button"
+              >
+                <Text style={styles.ghostBtnText}>{t(lang, 'close')}</Text>
+              </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -950,12 +1347,21 @@ export default function GameScreen() {
           <View style={[styles.modalCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
             <Text style={styles.modalTitle}>{t(lang, 'lives')}</Text>
             <Text style={styles.modalSub}>
-              {lives >= 5
+              {lives >= MAX_LIVES
                 ? t(lang, 'fullLives')
                 : lives <= 0
-                ? `${t(lang, 'outOfLives')} ${t(lang, 'nextLifeIn')}: ${mins}:${String(secs).padStart(2, '0')}`
-                : `${t(lang, 'nextLifeIn')}: ${mins}:${String(secs).padStart(2, '0')}`}
+                ? `${t(lang, 'outOfLives')} ${t(lang, 'nextLifeTimerLabel')}: ${lifeCountdown}`
+                : `${t(lang, 'nextLifeTimerLabel')}: ${lifeCountdown}`}
             </Text>
+            {lives < MAX_LIVES && (
+              <View style={[styles.lifeCountdownBox, { borderColor: theme.border }]}>
+                <Timer size={14} color={lives === 0 ? '#F87171' : '#FACC15'} />
+                <Text style={styles.lifeCountdownValue}>{lifeCountdown}</Text>
+                <Text style={styles.lifeCountdownLabel}>
+                  {t(lang, 'nextLifeTimerLabel')} · {lives}/{MAX_LIVES}
+                </Text>
+              </View>
+            )}
             {lives < 5 && (
               <>
                 {ENABLE_IAP_AND_ADS && (
@@ -999,6 +1405,13 @@ export default function GameScreen() {
         replayNote={lang === 'tr' ? 'Tekrar oynama: 0 puan' : 'Replay: 0 points'}
         panelColor={theme.panel}
         borderColor={theme.border}
+        onRetry={instantRetry}
+        retryLabel={t(lang, 'replaySameBoard')}
+        comboSummary={
+          combo.peakMultiplier >= 2
+            ? `${t(lang, 'comboMaxLabel')}: ${multiplierLabel(combo.peakMultiplier)} · ${t(lang, 'comboScore')} ${combo.comboScore}`
+            : undefined
+        }
       />
 
       <AdOverlay remainingMs={adRemaining} />
@@ -1069,12 +1482,46 @@ const styles = StyleSheet.create({
   dailyBadge: { backgroundColor: '#0EA5E9' },
   livesWrap: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 3,
     borderWidth: 1,
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: 20,
   },
+  lifeTimer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginLeft: 4,
+    paddingLeft: 6,
+    borderLeftWidth: 1,
+    borderLeftColor: 'rgba(148,163,184,0.35)',
+  },
+  lifeTimerText: {
+    color: '#FACC15',
+    fontSize: 11,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  lifeCountdownBox: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  lifeCountdownValue: {
+    color: '#FACC15',
+    fontSize: 22,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  lifeCountdownLabel: { color: '#94A3B8', fontSize: 11, fontWeight: '700' },
   topRight: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 },
   coinWrap: {
     flexDirection: 'row',
@@ -1195,4 +1642,92 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   ghostBtnText: { color: '#F8FAFC', fontWeight: '600', fontSize: 13 },
+  // 1.1.2 çekirdek akış stilleri: Anında Tekrar / Ramak Kala / Kombo
+  attemptBadge: { backgroundColor: '#334155' },
+  hudOverlay: {
+    position: 'absolute',
+    top: 54,
+    left: 12,
+    right: 12,
+    zIndex: 20,
+    alignItems: 'center',
+    gap: 6,
+  },
+  comboBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+  },
+  comboBadgeText: { color: '#FACC15', fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  comboBadgeSub: { color: '#94A3B8', fontSize: 10, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  recoveryBanner: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  recoveryBannerText: { flex: 1, gap: 2 },
+  recoveryTitle: { color: '#FACC15', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  recoverySub: { color: '#94A3B8', fontSize: 10, fontWeight: '600' },
+  rescueBtn: {
+    backgroundColor: '#FACC15',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  rescueBtnText: { color: '#0B1020', fontSize: 11, fontWeight: '800' },
+  // Kaybetme / Ramak Kala: tahtayı arka planda açık bırakan alt sayfa
+  loseBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.42)',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+  },
+  loseSheet: {
+    width: '100%',
+    maxHeight: '78%',
+    borderWidth: 1,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  loseScroll: { width: '100%' },
+  loseContent: { padding: 16, gap: 10, alignItems: 'center' },
+  loseHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  nearMissPill: {
+    backgroundColor: '#FACC15',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  nearMissPillText: { color: '#0B1020', fontSize: 10, fontWeight: '800' },
+  attemptText: { color: '#94A3B8', fontSize: 10, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  infoBox: {
+    width: '100%',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 5,
+  },
+  infoTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  infoSub: { color: '#94A3B8', fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  progressTrack: {
+    height: 6,
+    width: '100%',
+    borderRadius: 3,
+    backgroundColor: 'rgba(148,163,184,0.25)',
+    overflow: 'hidden',
+  },
+  progressFill: { height: 6, borderRadius: 3, backgroundColor: '#FACC15' },
+  comboWarnText: { color: '#FACC15', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  instantRetrySub: { color: '#94A3B8', fontSize: 10, fontWeight: '600', marginTop: -4 },
 });

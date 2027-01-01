@@ -36,6 +36,11 @@ export interface WinCelebrationProps {
   replayNote: string;
   panelColor: string;
   borderColor: string;
+  /** Anında Tekrar: aynı tahtayı menüye dönmeden yeniden başlatır (opsiyonel). */
+  onRetry?: () => void;
+  retryLabel?: string;
+  /** Bölüm boyunca ulaşılan en yüksek kombo çarpanı özeti (opsiyonel). */
+  comboSummary?: string;
 }
 
 const COLORS = ['#FACC15', '#38BDF8', '#22C55E', '#F472B6', '#FB923C', '#A78BFA', '#FDE047'];
@@ -89,6 +94,9 @@ export default function WinCelebration(props: WinCelebrationProps) {
     replayNote,
     panelColor,
     borderColor,
+    onRetry,
+    retryLabel,
+    comboSummary,
   } = props;
   const { width, height } = useWindowDimensions();
 
@@ -365,6 +373,9 @@ export default function WinCelebration(props: WinCelebrationProps) {
               </Text>
             )}
             {pointTotal === 0 && <Text style={styles.pointNote}>{replayNote}</Text>}
+            {comboSummary ? (
+              <Text style={[styles.pointLine, { color: '#FACC15' }]}>{comboSummary}</Text>
+            ) : null}
           </View>
 
           {/* Gecikmeli buton girişi: görünene kadar dokunuşa kapalı */}
@@ -405,6 +416,19 @@ export default function WinCelebration(props: WinCelebrationProps) {
             >
               <Text style={[styles.secondaryBtnText, { color: '#38BDF8' }]}>{shareLabel}</Text>
             </Pressable>
+            {onRetry && retryLabel ? (
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.secondaryBtn,
+                  { borderColor: '#FACC15' },
+                  pressed && { opacity: 0.75 },
+                ]}
+                onPress={onRetry}
+              >
+                <Text style={[styles.secondaryBtnText, { color: '#FACC15' }]}>{retryLabel}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.85 }]}

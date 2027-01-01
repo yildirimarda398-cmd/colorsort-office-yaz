@@ -60,6 +60,24 @@ export default function ShopSheet() {
   const packPriceLabel = (pack: IapPack) =>
     storePrices[pack.productId] || (lang === 'en' ? pack.priceLabelEn : pack.priceLabel);
   const removeAdsPriceLabel = () => storePrices[REMOVE_ADS_PRODUCT_ID] || getRemoveAdsPrice(lang);
+  // Geliştirme logu: storePrices'ın hangi ürün ID'leriyle dolduğunu ve UI'da hangi
+  // alanın (mağaza priceString'i mi, fallback etiketi mi) render edildiğini gösterir.
+  useEffect(() => {
+    if (typeof __DEV__ === 'undefined' || !__DEV__) return;
+    console.log('[shop] storePrices', JSON.stringify(storePrices));
+    for (const pack of IAP_PACKS) {
+      console.log(
+        `[shop] ${pack.id} (+${pack.coins}) productId=${pack.productId} label=${packPriceLabel(pack)} source=${
+          storePrices[pack.productId] ? 'store' : 'fallback'
+        }`
+      );
+    }
+    console.log(
+      `[shop] removeAds productId=${REMOVE_ADS_PRODUCT_ID} label=${removeAdsPriceLabel()} source=${
+        storePrices[REMOVE_ADS_PRODUCT_ID] ? 'store' : 'fallback'
+      }`
+    );
+  }, [storePrices, lang]);
   // Günlük hatırlatma anahtarı: açarken gerekirse bildirim izni istenir.
   const toggleReminders = async () => {
     if (notificationsEnabled) {

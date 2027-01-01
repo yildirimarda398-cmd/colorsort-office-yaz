@@ -9,6 +9,7 @@ import {
   TextInput,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TrendingUp } from 'lucide-react-native';
 import { useGame } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
@@ -26,6 +27,7 @@ import {
   type LeagueBoardEntry,
   type LocalLeagueRow,
 } from '../../game/league';
+import { computeRankTarget } from '../../game/rankTarget';
 import { getProfile, saveProfile, type PlayerProfile } from '../../game/profile';
 import { validateDisplayName } from '../../game/nameFilter';
 import {
@@ -233,6 +235,90 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
   const myIndex = useMemo(() => entries.findIndex((e) => e.isUser), [entries]);
   const myEntry = myIndex >= 0 ? entries[myIndex] : null;
 
+  // "1 Kişi Önümde" çizgisi: Supabase haftalık lig satırlarından hemen üstteki rakip
+  // ve puan farkı; üstte rakip yoksa (veya çevrimdışıysa) kişisel en iyi skor çizgisi.
+  const personalBest = Math.max(Math.floor(Number(g.leagueBestScore) || 0), safeScore);
+  const rankTarget = useMemo(
+    () =>
+      computeRankTarget({
+        userScore: safeScore,
+        personalBest,
+        entries,
+      }),
+    [safeScore, personalBest, entries]
+  );
+  const rankTargetCard = (
+    <View
+      style={[
+        styles.rankTargetCard,
+        {
+          backgroundColor: theme.panel,
+          borderColor: rankTarget.kind === 'rival' ? '#FACC15' : '#38BDF8',
+        },
+      ]}
+    >
+      <View style={styles.rankTargetHeader}>
+        <TrendingUp size={14} color="#FACC15" />
+        <Text style={styles.rankTargetTitle}>{t(lang, 'oneAboveTitle')}</Text>
+        {rankTarget.kind === 'rival' && myEntry ? (
+          <View style={styles.rankTargetPill}>
+            <Text style={styles.rankTargetPillText}>
+              #{myEntry.rank} → #{Math.max(1, myEntry.rank - 1)}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      {rankTarget.kind === 'rival' ? (
+        <>
+          <Text style={styles.rankTargetLine} numberOfLines={1}>
+            {t(lang, 'oneAboveRivalLine')}: {rankTarget.rivalName} · {rankTarget.targetScore}{' '}
+            {t(lang, 'oneAbovePoints')}
+          </Text>
+          <View style={styles.rankTargetStats}>
+            <Text style={styles.rankTargetGap}>
+              {t(lang, 'oneAboveGapLabel')}: +{rankTarget.gap} {t(lang, 'oneAbovePoints')}
+            </Text>
+            <Text style={styles.rankTargetHint}>
+              {t(lang, 'oneAboveNeedToPass')}: +{rankTarget.gap} {t(lang, 'oneAbovePoints')}
+            </Text>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={styles.rankTargetLine} numberOfLines={2}>
+            {t(lang, 'oneAbovePersonalBestTitle')}
+          </Text>
+          <Text style={styles.rankTargetHint}>{t(lang, 'oneAboveTopHint')}</Text>
+          <View style={styles.rankTargetStats}>
+            <Text style={styles.rankTargetGap}>
+              {rankTarget.gap > 0
+                ? `${t(lang, 'oneAbovePersonalBestGap')}: +${rankTarget.gap} ${t(lang, 'oneAbovePoints')}`
+                : `${t(lang, 'oneAboveRecordLine')}: ${rankTarget.personalBest} ${t(lang, 'oneAbovePoints')}`}
+            </Text>
+            <Text style={styles.rankTargetHint}>
+              {t(lang, 'oneAboveYourScore')}: {rankTarget.currentScore} {t(lang, 'oneAbovePoints')}
+            </Text>
+          </View>
+        </>
+      )}
+      {rankTarget.gap > 0 ? (
+        <View style={styles.rankTargetTrack}>
+          <View
+            style={[
+              styles.rankTargetFill,
+              {
+                width: `${Math.max(
+                  0,
+                  Math.min(100, Math.round((rankTarget.currentScore / Math.max(1, rankTarget.targetScore)) * 100))
+                )}%`,
+              },
+            ]}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+
   const scrollToMe = useCallback(() => {
     if (myIndex < 0) return;
     listRef.current?.scrollToIndex({ index: myIndex, animated: true, viewPosition: 0.5 });
@@ -355,6 +441,7 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
           <Text style={styles.noticeTitle}>{t(lang, 'leagueSoon')}</Text>
           <Text style={styles.noticeText}>{t(lang, 'leagueLocalNote')}</Text>
         </View>
+        {rankTargetCard}
         <View style={[styles.row, { backgroundColor: '#0F2942', borderColor: '#38BDF8', marginTop: 12 }]}>
           <Text style={[styles.rank, { color: '#FACC15' }]}>#1</Text>
           <Text style={[styles.name, { color: '#FACC15' }]}>
@@ -377,6 +464,7 @@ export function LeagueSheet({ week, userCups, lang: langProp, visible = true }: 
   return (
     <View style={styles.wrapper}>
       <Text style={styles.liveNote}>{t(lang, 'leagueLiveNote')}</Text>
+      {rankTargetCard}
       {loadError ? (
         <View style={[styles.statusRow, { backgroundColor: theme.panel, borderColor: theme.border }]}>
           <View style={styles.statusDot} />
@@ -579,6 +667,34 @@ const styles = StyleSheet.create({
   },
   localStatLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
   localStatValue: { color: '#FACC15', fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rankTargetCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+    gap: 5,
+  },
+  rankTargetHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rankTargetTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800', flex: 1 },
+  rankTargetPill: {
+    backgroundColor: 'rgba(250,204,21,0.16)',
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  rankTargetPillText: { color: '#FACC15', fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rankTargetLine: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
+  rankTargetStats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  rankTargetGap: { color: '#FACC15', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rankTargetHint: { color: '#94A3B8', fontSize: 10, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  rankTargetTrack: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: 'rgba(148,163,184,0.22)',
+    overflow: 'hidden',
+  },
+  rankTargetFill: { height: 5, borderRadius: 3, backgroundColor: '#FACC15' },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -14,7 +14,21 @@ import { initAds, preloadAllRewardedAds } from './adService';
 import { recordAppOpen } from './analytics';
 import { shouldRequestReview, recordReviewPrompt } from './reviewPrompt';
 import { requestStoreReview } from './reviewService';
-import { bumpQuestProgress, type QuestField } from './quests';
+import { bumpQuestProgress, QUEST_TARGETS, type QuestField } from './quests';
+import {
+  completeDailyGoal as completeDailyGoalState,
+  defaultDailyStreak,
+  reconcileDailyStreak,
+  type DailyStreakState,
+} from './dailyStreak';
+import {
+  REWARD_BOX_COST,
+  defaultRewardBoxState,
+  normalizeRewardBoxState,
+  rollRewardBox,
+  type RewardBoxOpenResult,
+  type RewardBoxState,
+} from './rewardBox';
 import { setSoundEnabled as applySoundEnabled } from './soundService';
 import type { Lang } from './i18n';
 
@@ -55,6 +69,16 @@ export interface GameContextValue {
   loginLast: string;
   lang: Lang;
   quests: QuestState;
+  /** Oyuncunun cihazda saklanan en iyi haftalık lig skoru. */
+  leagueBestScore: number;
+  /** Günlük seri (Wordle): güncel seri, en iyi seri, son tamamlanan gün ve koruma kalkanı. */
+  dailyStreak: DailyStreakState;
+  /** Kısa/günlük görev tamamlandığında günlük seriyi ilerletir (aynı gün idempotent). */
+  completeDailyGoal: () => void;
+  /** Şeffaf ödül kutusu garanti durumu (oturumlar arası kalıcı). */
+  rewardBox: RewardBoxState;
+  /** Şans kutusunu açar: altın düşer, ödül eklenir, garanti sayacı güncellenir. Altın yoksa null. */
+  openRewardBox: () => RewardBoxOpenResult | null;
   setLang: (v: Lang) => void;
   setCoins: (v: number) => void;
   addCoins: (n: number) => void;
@@ -130,6 +154,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>('tr');
   const [quests, setQuests] = useState<QuestState>(DEFAULT_QUESTS);
   const [questsLast, setQuestsLast] = useState<string>('');
+  const [leagueBestScore, setLeagueBestScore] = useState<number>(0);
+  const bestScoreRef = useRef<number>(0);
+  const [dailyStreak, setDailyStreak] = useState<DailyStreakState>(() => defaultDailyStreak());
+  const dailyStreakRef = useRef<DailyStreakState>(dailyStreak);
+  const [rewardBox, setRewardBox] = useState<RewardBoxState>(() => defaultRewardBoxState());
+  const rewardBoxRef = useRef<RewardBoxState>(rewardBox);
 
   // Anlık değer aynaları: setState gecikmeli olsa bile senkron karar vermek için.
   const coinsRef = useRef<number>(0);
@@ -155,6 +185,33 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setSoundEnabledState(saved.soundEnabled !== false);
       applySoundEnabled(saved.soundEnabled !== false);
       setLeague(saved.league);
+      // "1 Kişi Önümde" yedek çizgisi için en iyi haftalık skor (kayıtlı puanla da eşitlenir).
+      const bestLeague = Math.max(
+        0,
+        Math.floor(Number(saved.leagueBestScore) || 0),
+        Math.floor(Number(saved.league?.cups) || 0)
+      );
+      bestScoreRef.current = bestLeague;
+      setLeagueBestScore(bestLeague);
+      // Günlük seri: açılışta gün dönümü/kalkan uzlaştırması uygulanır.
+      const reconciledStreak = reconcileDailyStreak(
+        {
+          current: saved.dailyStreakCurrent,
+          best: saved.dailyStreakBest,
+          lastCompletedDate: saved.dailyStreakLast,
+          shields: saved.dailyStreakShields,
+        },
+        localDateKey()
+      ).state;
+      dailyStreakRef.current = reconciledStreak;
+      setDailyStreak(reconciledStreak);
+      // Şeffaf ödül kutusu garanti sayacı (kalıcı).
+      const savedBox = normalizeRewardBoxState({
+        pity: saved.rewardBoxPity,
+        totalOpens: saved.rewardBoxOpens,
+      });
+      rewardBoxRef.current = savedBox;
+      setRewardBox(savedBox);
       // Günün Zor Bölümü yalnızca aynı yerel günde tamamlanmış sayılır.
       setDailyHardDate(saved.dailyHardDate);
       setDailyHardDone(saved.dailyHardDate !== '' && saved.dailyHardDate === localDateKey());
@@ -235,6 +292,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       quests,
       questsLast,
       league,
+      leagueBestScore: Math.max(leagueBestScore, bestScoreRef.current),
+      dailyStreakCurrent: dailyStreak.current,
+      dailyStreakBest: dailyStreak.best,
+      dailyStreakLast: dailyStreak.lastCompletedDate,
+      dailyStreakShields: dailyStreak.shields,
+      rewardBoxPity: rewardBox.pity,
+      rewardBoxOpens: rewardBox.totalOpens,
     });
   }, [
     hydrated,
@@ -261,6 +325,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     quests,
     questsLast,
     league,
+    leagueBestScore,
+    dailyStreak,
+    rewardBox,
   ]);
 
   // ---- 3) Uygulama arka plana geçerken bekleyen yazmayı garanti et ----
@@ -284,6 +351,53 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, []);
 
+  // En iyi haftalık skor: lig kuponu arttıkça kişisel rekor güncellenir (asla düşmez).
+  useEffect(() => {
+    if (!hydrated) return;
+    const cups = Math.max(0, Math.floor(Number(league?.cups) || 0));
+    if (cups > bestScoreRef.current) {
+      bestScoreRef.current = cups;
+      setLeagueBestScore(cups);
+    }
+  }, [hydrated, league?.cups]);
+
+  /** Günlük seri durumunu ref + state birlikte günceller (değişmediyse dokunmaz). */
+  const applyDailyStreak = useCallback((next: DailyStreakState) => {
+    const prev = dailyStreakRef.current;
+    if (
+      prev.current === next.current &&
+      prev.best === next.best &&
+      prev.lastCompletedDate === next.lastCompletedDate &&
+      prev.shields === next.shields
+    ) {
+      return;
+    }
+    dailyStreakRef.current = next;
+    setDailyStreak(next);
+  }, []);
+
+  // Kısa/günlük görev tamamlandığında günlük seriyi ilerletir (aynı gün idempotent).
+  const completeDailyGoal = useCallback(() => {
+    const next = completeDailyGoalState(dailyStreakRef.current, localDateKey());
+    applyDailyStreak(next);
+  }, [applyDailyStreak]);
+
+  // Gün dönümü / açılış: kaçırılan günler için kalkan veya kırılma uzlaştırması.
+  const reconcileStreakForToday = useCallback(() => {
+    const res = reconcileDailyStreak(dailyStreakRef.current, localDateKey());
+    if (res.changed) applyDailyStreak(res.state);
+  }, [applyDailyStreak]);
+
+  // Günün tüm görevleri tamamlandığında günlük seri hedefi sayılır (günde bir kez).
+  useEffect(() => {
+    if (!hydrated) return;
+    const allQuestsDone =
+      quests.p1 >= QUEST_TARGETS.p1 &&
+      quests.p2 >= QUEST_TARGETS.p2 &&
+      quests.p3 >= QUEST_TARGETS.p3;
+    if (allQuestsDone) completeDailyGoal();
+  }, [hydrated, quests, completeDailyGoal]);
+
   const setCoins = useCallback((v: number) => {
     const next = Math.max(0, Math.floor(Number.isFinite(v) ? v : 0));
     coinsRef.current = next;
@@ -305,6 +419,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setCoinsState(next);
     return true;
   }, []);
+
+  // Şeffaf ödül kutusu: altın düşülür, çekiliş saf fonksiyonla yapılır, ödül eklenir
+  // ve garanti sayacı anında güncellenir (kalıcılık saveAll effect'iyle diske yazılır).
+  const openRewardBox = useCallback((): RewardBoxOpenResult | null => {
+    if (!spendCoins(REWARD_BOX_COST)) return null;
+    const result = rollRewardBox(rewardBoxRef.current, Math.random());
+    rewardBoxRef.current = result.state;
+    setRewardBox(result.state);
+    addCoins(result.reward.coins);
+    return result;
+  }, [spendCoins, addCoins]);
 
   const setLevel = useCallback((v: number) => {
     const next = Math.max(1, Math.floor(Number.isFinite(v) ? v : 1));
@@ -458,12 +583,19 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const markDailyHardDone = useCallback(() => {
     setDailyHardDate(localDateKey());
     setDailyHardDone(true);
-  }, []);
+    // Günlük zor bölüm de kısa/günlük görev sayılır: seri ilerler.
+    completeDailyGoal();
+  }, [completeDailyGoal]);
 
-  const markDailySolved = useCallback((dateKey?: string) => {
-    const key = typeof dateKey === 'string' && dateKey ? dateKey : localDateKey();
-    setDailySolvedDate(key);
-  }, []);
+  const markDailySolved = useCallback(
+    (dateKey?: string) => {
+      const key = typeof dateKey === 'string' && dateKey ? dateKey : localDateKey();
+      setDailySolvedDate(key);
+      // Günün bulmacası çözümü günlük seri hedefidir (yalnızca bugün için sayılır).
+      if (key === localDateKey()) completeDailyGoal();
+    },
+    [completeDailyGoal]
+  );
 
   // İnceleme istemi: politika uygunsa istek kaydedilir ve kısa gecikmeyle
   // StoreKit/Play penceresi tetiklenir (modal kapanma animasyonu bitmiş olsun).
@@ -494,6 +626,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated) return;
     const checkDay = () => {
       const today = localDateKey();
+      // Gün dönümünde günlük seri kalkan/kırılma uzlaştırması yapılır.
+      reconcileStreakForToday();
       if (dailyHardDone && dailyHardDate !== today) {
         setDailyHardDone(false);
         setDailyHardDate(today);
@@ -511,7 +645,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       sub.remove();
       clearInterval(id);
     };
-  }, [hydrated, dailyHardDone, dailyHardDate, questsLast]);
+  }, [hydrated, dailyHardDone, dailyHardDate, questsLast, reconcileStreakForToday]);
 
   const bumpQuest = useCallback((field: QuestField) => {
     setQuests((prev) => bumpQuestProgress(prev ?? DEFAULT_QUESTS, field));
@@ -574,6 +708,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setSoundEnabledState(true);
     applySoundEnabled(true);
     setLeague(DEFAULT_LEAGUE);
+    bestScoreRef.current = 0;
+    setLeagueBestScore(0);
+    const freshStreak = defaultDailyStreak();
+    dailyStreakRef.current = freshStreak;
+    setDailyStreak(freshStreak);
+    const freshBox = defaultRewardBoxState();
+    rewardBoxRef.current = freshBox;
+    setRewardBox(freshBox);
     setDailyHardDone(false);
     setDailyHardDate('');
     setDailySolvedDate('');
@@ -609,6 +751,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       loginLast,
       lang,
       quests,
+      leagueBestScore,
+      dailyStreak,
+      completeDailyGoal,
+      rewardBox,
+      openRewardBox,
       setLang,
       setCoins,
       addCoins,
@@ -658,6 +805,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       loginLast,
       lang,
       quests,
+      leagueBestScore,
+      dailyStreak,
+      completeDailyGoal,
+      rewardBox,
+      openRewardBox,
       setLang,
       setCoins,
       addCoins,

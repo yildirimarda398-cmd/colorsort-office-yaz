@@ -5,8 +5,10 @@ import { useGame } from '../../game/GameContext';
 import { t } from '../../game/i18n';
 import { getTheme } from '../../game/themes';
 import { localDateKey } from '../../game/date';
-
-const DAY_REWARDS = [5, 8, 10, 12, 15, 20, 0]; // 7. gün Obsidian temasını açar
+import { DAY_REWARDS, buildLoginRewardRoad } from '../../game/rewardRoad';
+import CollectionView from '../CollectionView';
+import RewardBoxCard from '../RewardBoxCard';
+import TimedEvents from '../TimedEvents';
 
 interface Props {
   onPlayHard: () => void;
@@ -32,6 +34,16 @@ export default function RewardsSheet({ onPlayHard, onPlayDaily }: Props) {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const clockRolledBack = Boolean(loginLast) && today < loginLast;
   const canClaim = loginLast !== today && !clockRolledBack;
+  // İlerleme yolu: sıradaki ödül her zaman görünür (kilitli önizleme).
+  const road = useMemo(
+    () => buildLoginRewardRoad({ loginStreak, canClaimToday: canClaim }),
+    [loginStreak, canClaim]
+  );
+  const nextRewardLabel = road.next
+    ? road.next.themeId === 'obsidian'
+      ? t(lang, 'themeObsidian')
+      : `+${road.next.coins} ${t(lang, 'loginRoadCoinsReward')}`
+    : '';
 
   const claim = () => {
     if (!canClaim) return;
@@ -47,6 +59,60 @@ export default function RewardsSheet({ onPlayHard, onPlayDaily }: Props) {
 
   return (
     <ScrollView showsVerticalScrollIndicator={false}>
+      {/* İlerleme Yolu (Clash Royale): sıradaki ödül kilitli önizleme olarak görünür */}
+      <View style={[s.roadCard, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+        <View style={s.roadHeader}>
+          <Text style={s.roadTitle}>{t(lang, 'loginRoadTitle')}</Text>
+          <Text style={s.roadProgress}>
+            {t(lang, 'loginRoadProgress')}: {road.claimedCount}/{road.total}
+          </Text>
+        </View>
+        <View style={s.roadNodes}>
+          {road.nodes.map((node) => (
+            <View key={node.day} style={s.roadNodeWrap}>
+              <View
+                style={[
+                  s.roadNode,
+                  node.state === 'claimed' && s.roadNodeClaimed,
+                  node.state === 'next' && s.roadNodeNext,
+                  node.state === 'locked' && { backgroundColor: theme.panel, borderColor: theme.border },
+                ]}
+              >
+                {node.state === 'claimed' ? (
+                  <Check size={12} color="#0B1020" strokeWidth={3} />
+                ) : node.state === 'locked' ? (
+                  <Lock size={11} color="#64748B" />
+                ) : (
+                  <Gift size={12} color="#0B1020" />
+                )}
+              </View>
+              <Text style={[s.roadDay, node.state === 'next' && { color: '#FACC15' }]}>
+                {node.day}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={[s.roadTrack, { backgroundColor: theme.border }]}>
+          <View style={[s.roadFill, { width: `${road.progressPct}%` }]} />
+        </View>
+        {road.next ? (
+          <View style={[s.nextRewardBox, { borderColor: '#FACC15' }]}>
+            <Lock size={13} color="#FACC15" />
+            <View style={s.nextRewardInfo}>
+              <Text style={s.nextRewardTitle}>
+                {t(lang, 'loginRoadNext')}: {nextRewardLabel}
+              </Text>
+              <Text style={s.nextRewardSub}>
+                {road.next.day}. {t(lang, 'dayStreak')} ·{' '}
+                {road.next.claimableNow
+                  ? t(lang, 'loginRoadClaimableNow')
+                  : t(lang, 'loginRoadClaimLater')}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+      </View>
+
       <Text style={s.sub}>{t(lang, 'dailyLoginSub')}</Text>
       <View style={s.grid}>
         {DAY_REWARDS.map((r, i) => {
@@ -109,6 +175,15 @@ export default function RewardsSheet({ onPlayHard, onPlayDaily }: Props) {
       </Pressable>
 
       <View style={[s.divider, { backgroundColor: theme.border }]} />
+      {/* Koleksiyon Yuvaları: 4 tema/rozet · sahip olunan / kilitli önizleme / toplam */}
+      <CollectionView />
+      <View style={[s.divider, { backgroundColor: theme.border }]} />
+      {/* Şeffaf Ödül Kutusu + kalıcı garanti sayacı */}
+      <RewardBoxCard />
+      <View style={[s.divider, { backgroundColor: theme.border }]} />
+      {/* Gerçek süreli etkinlik kartları (sahte geri sayım yok) */}
+      <TimedEvents />
+      <View style={[s.divider, { backgroundColor: theme.border }]} />
       <Text style={s.sectionTitle}>{t(lang, 'dailyPuzzle')}</Text>
       <Text style={s.sub}>
         {t(lang, 'dailyPuzzleSub')} · {localDateKey()}
@@ -154,6 +229,37 @@ export default function RewardsSheet({ onPlayHard, onPlayDaily }: Props) {
 
 const s = StyleSheet.create({
   sub: { color: '#94A3B8', fontSize: 13, lineHeight: 19, marginBottom: 14 },
+  roadCard: { borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 12, gap: 8 },
+  roadHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  roadTitle: { color: '#F8FAFC', fontSize: 13, fontWeight: '800' },
+  roadProgress: { color: '#94A3B8', fontSize: 10, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  roadNodes: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  roadNodeWrap: { alignItems: 'center', gap: 3 },
+  roadNode: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roadNodeClaimed: { backgroundColor: '#FACC15', borderColor: '#FDE68A' },
+  roadNodeNext: { backgroundColor: '#FACC15', borderColor: '#38BDF8', borderWidth: 2.5 },
+  roadDay: { color: '#94A3B8', fontSize: 9, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  roadTrack: { height: 5, borderRadius: 3, overflow: 'hidden' },
+  roadFill: { height: '100%', borderRadius: 3, backgroundColor: '#FACC15' },
+  nextRewardBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  nextRewardInfo: { flex: 1, gap: 2 },
+  nextRewardTitle: { color: '#F8FAFC', fontSize: 12, fontWeight: '800' },
+  nextRewardSub: { color: '#94A3B8', fontSize: 10, fontWeight: '600', fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   cell: {
     width: '23%',
