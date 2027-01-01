@@ -1,6 +1,14 @@
 {
-  "tick_count": 78,
+  "tick_count": 79,
   "history": [
+    {
+      "ts": "2027-01-01T16:41:09.491Z",
+      "tick": 79,
+      "theme": "Bakır",
+      "hook": "theme-showcase",
+      "scenario": "renders/captions/scenario-2027-01-01.md",
+      "shotlist": "renders/raw/shotlist-2027-01-01.md"
+    },
     {
       "ts": "2027-01-01T15:43:35.021Z",
       "tick": 78,
@@ -312,19 +320,11 @@
       "hook": "wrong-move",
       "scenario": "renders/captions/scenario-2026-12-31.md",
       "shotlist": "renders/raw/shotlist-2026-12-31.md"
-    },
-    {
-      "ts": "2026-12-30T23:32:08.751Z",
-      "tick": 39,
-      "theme": "Bakır",
-      "hook": "theme-showcase",
-      "scenario": "renders/captions/scenario-2026-12-30.md",
-      "shotlist": "renders/raw/shotlist-2026-12-30.md"
     }
   ],
-  "last_tick_at": "2027-01-01T15:43:35.021Z",
-  "last_theme": "Mermer",
-  "last_hook": "ugc-challenge",
+  "last_tick_at": "2027-01-01T16:41:09.491Z",
+  "last_theme": "Bakır",
+  "last_hook": "theme-showcase",
   "last_scenario": "renders/captions/scenario-2027-01-01.md",
   "last_shotlist": "renders/raw/shotlist-2027-01-01.md"
 }
