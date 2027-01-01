@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2027-01-01T00:51:01.577Z",
+  "updated_at": "2027-01-01T01:59:11.440Z",
   "note": "Onay kuyruğu — dış DM/yayın/reklam bütçesi KAPALI. Yalnızca Selim Bey (gm-director) onaylar; onay dış gönderim yetkisi vermez.",
   "items": [
     {
@@ -181,6 +181,18 @@
       "status": "PENDING",
       "notified": true,
       "notified_at": "2027-01-01T00:51:01.197Z",
+      "notified_via": "telegram"
+    },
+    {
+      "id": "APR-2027-01-01-scenario-satisfying-pour",
+      "created_at": "2027-01-01T01:59:10.521Z",
+      "category": "social_scenario",
+      "summary": "Reels/TikTok senaryosu yayın onayı — Gece · Tatmin edici dökme (ASMR) · 9:16/12 sn (renders/captions/scenario-2027-01-01.md; yayın kapalı, bütçe 0 TL).",
+      "confidence": 0.77,
+      "source_campaign": "colorsort_live_20270101_satisfying-pour",
+      "status": "PENDING",
+      "notified": true,
+      "notified_at": "2027-01-01T01:59:10.879Z",
       "notified_via": "telegram"
     }
   ]
