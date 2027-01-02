@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2027-01-02T11:06:58.071Z",
+  "generatedAt": "2027-01-02T11:59:15.135Z",
   "app": {
     "name": "Renk Sıralama / Color Sort Pro",
     "appStoreId": "6850831745",
@@ -289,7 +289,7 @@
         "id": "APR-2027-01-02-scenario-theme-showcase",
         "category": "social_scenario",
         "summary": "Reels/TikTok senaryosu yayın onayı — Bakır · Tema vitrini · 9:16/12 sn (renders/captions/scenario-2027-01-02.md; yayın kapalı, bütçe 0 TL).",
-        "confidence": 0.66,
+        "confidence": 0.81,
         "source_campaign": "colorsort_live_20270102_theme-showcase",
         "created_at": "2027-01-02T00:05:30.653Z",
         "status": "PENDING",
@@ -397,7 +397,7 @@
     "approvalsPendingUnnotified": 0,
     "rulesReady": 3,
     "rulesTotal": 3,
-    "liveTicks": 98,
+    "liveTicks": 99,
     "liveScenarios": 40,
     "lastUrlCheckOk": true
   },
@@ -902,18 +902,18 @@
   ],
   "recentLogs": [
     {
-      "ts": "2027-01-02T11:06:58.124Z",
+      "ts": "2027-01-02T11:59:15.280Z",
       "agent": "hook-ugc-variant",
       "action": "scenario_generated",
-      "note": "Yeni Reels/TikTok senaryosu: Mermer / Arkadaş meydan okuması (UGC) → renders/captions/scenario-2027-01-02.md + renders/raw/shotlist-2027-01-02.md (yayın kapalı, dry-run)",
+      "note": "Yeni Reels/TikTok senaryosu: Bakır / Tema vitrini → renders/captions/scenario-2027-01-02.md + renders/raw/shotlist-2027-01-02.md (yayın kapalı, dry-run)",
       "dry_run": true,
       "simulated": false
     },
     {
-      "ts": "2027-01-02T11:06:58.124Z",
+      "ts": "2027-01-02T11:59:15.280Z",
       "agent": "social-manager",
       "action": "live_tick",
-      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Mermer · bütçe 0 TL kilitli",
+      "note": "URL kontrolü: OK:200 / OK:200 · tema rotasyonu: Bakır · bütçe 0 TL kilitli",
       "dry_run": true,
       "simulated": false
     },
@@ -959,8 +959,8 @@
     }
   ],
   "liveTick": {
-    "ts": "2027-01-02T11:06:58.124Z",
-    "tick": 98,
+    "ts": "2027-01-02T11:59:15.280Z",
+    "tick": 99,
     "dryRun": true,
     "externalSending": false,
     "urlChecks": [
@@ -968,26 +968,26 @@
         "url": "https://fithesap.vercel.app",
         "ok": true,
         "status": 200,
-        "ms": 125,
+        "ms": 242,
         "error": null
       },
       {
         "url": "https://renk-siralama-destekk-6o5k.vercel.app/app-ads.txt",
         "ok": true,
         "status": 200,
-        "ms": 47,
+        "ms": 116,
         "error": null
       }
     ],
     "priceCheckOk": true,
-    "theme": "Mermer",
-    "hook": "ugc-challenge",
-    "hookTitle": "Arkadaş meydan okuması (UGC)",
-    "sourceCampaign": "colorsort_live_20270102_ugc-challenge",
-    "confidence": 0.82,
+    "theme": "Bakır",
+    "hook": "theme-showcase",
+    "hookTitle": "Tema vitrini",
+    "sourceCampaign": "colorsort_live_20270102_theme-showcase",
+    "confidence": 0.81,
     "scenarioFile": "renders/captions/scenario-2027-01-02.md",
     "shotFile": "renders/raw/shotlist-2027-01-02.md",
-    "plannedOutput": "renders/ready/reels_marble_ugc-challenge.mp4",
+    "plannedOutput": "renders/ready/reels_copper_theme-showcase.mp4",
     "report": "reports/live-office-tick.md"
   }
 }
