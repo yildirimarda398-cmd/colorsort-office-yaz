@@ -1,6 +1,14 @@
 {
-  "tick_count": 91,
+  "tick_count": 92,
   "history": [
+    {
+      "ts": "2027-01-02T05:38:01.705Z",
+      "tick": 92,
+      "theme": "Obsidyen",
+      "hook": "wrong-move",
+      "scenario": "renders/captions/scenario-2027-01-02.md",
+      "shotlist": "renders/raw/shotlist-2027-01-02.md"
+    },
     {
       "ts": "2027-01-02T04:42:34.654Z",
       "tick": 91,
@@ -312,19 +320,11 @@
       "hook": "satisfying-pour",
       "scenario": "renders/captions/scenario-2026-12-31.md",
       "shotlist": "renders/raw/shotlist-2026-12-31.md"
-    },
-    {
-      "ts": "2026-12-31T12:09:32.200Z",
-      "tick": 52,
-      "theme": "Obsidyen",
-      "hook": "wrong-move",
-      "scenario": "renders/captions/scenario-2026-12-31.md",
-      "shotlist": "renders/raw/shotlist-2026-12-31.md"
     }
   ],
-  "last_tick_at": "2027-01-02T04:42:34.654Z",
-  "last_theme": "Bakır",
-  "last_hook": "theme-showcase",
+  "last_tick_at": "2027-01-02T05:38:01.705Z",
+  "last_theme": "Obsidyen",
+  "last_hook": "wrong-move",
   "last_scenario": "renders/captions/scenario-2027-01-02.md",
   "last_shotlist": "renders/raw/shotlist-2027-01-02.md"
 }

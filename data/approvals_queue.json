@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2027-01-02T04:42:34.654Z",
+  "updated_at": "2027-01-02T05:38:01.705Z",
   "note": "Onay kuyruğu — dış DM/yayın/reklam bütçesi KAPALI. Yalnızca Selim Bey (gm-director) onaylar; onay dış gönderim yetkisi vermez.",
   "items": [
     {
@@ -236,7 +236,7 @@
       "created_at": "2027-01-02T01:33:56.500Z",
       "category": "social_scenario",
       "summary": "Reels/TikTok senaryosu yayın onayı — Obsidyen · Tek yanlış hamle · 9:16/12 sn (renders/captions/scenario-2027-01-02.md; yayın kapalı, bütçe 0 TL).",
-      "confidence": 0.73,
+      "confidence": 0.69,
       "source_campaign": "colorsort_live_20270102_wrong-move",
       "status": "PENDING",
       "notified": true,
