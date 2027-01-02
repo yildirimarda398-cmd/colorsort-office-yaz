@@ -99,3 +99,4 @@
 | 2027-01-02T08:39:34.775Z | 95 | Bakır | theme-showcase | OK:200 / OK:200 | `renders/captions/scenario-2027-01-02.md` | `colorsort_live_20270102_theme-showcase` | 0.66 |
 | 2027-01-02T09:33:10.377Z | 96 | Obsidyen | wrong-move | OK:200 / OK:200 | `renders/captions/scenario-2027-01-02.md` | `colorsort_live_20270102_wrong-move` | 0.84 |
 | 2027-01-02T10:30:11.710Z | 97 | Gece | satisfying-pour | OK:200 / OK:200 | `renders/captions/scenario-2027-01-02.md` | `colorsort_live_20270102_satisfying-pour` | 0.83 |
+| 2027-01-02T11:06:58.124Z | 98 | Mermer | ugc-challenge | OK:200 / OK:200 | `renders/captions/scenario-2027-01-02.md` | `colorsort_live_20270102_ugc-challenge` | 0.82 |

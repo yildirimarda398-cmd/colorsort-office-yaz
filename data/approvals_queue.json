@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2027-01-02T10:30:11.710Z",
+  "updated_at": "2027-01-02T11:06:58.124Z",
   "note": "Onay kuyruğu — dış DM/yayın/reklam bütçesi KAPALI. Yalnızca Selim Bey (gm-director) onaylar; onay dış gönderim yetkisi vermez.",
   "items": [
     {
@@ -260,7 +260,7 @@
       "created_at": "2027-01-02T03:41:47.711Z",
       "category": "social_scenario",
       "summary": "Reels/TikTok senaryosu yayın onayı — Mermer · Arkadaş meydan okuması (UGC) · 9:16/12 sn (renders/captions/scenario-2027-01-02.md; yayın kapalı, bütçe 0 TL).",
-      "confidence": 0.67,
+      "confidence": 0.82,
       "source_campaign": "colorsort_live_20270102_ugc-challenge",
       "status": "PENDING",
       "notified": true,
